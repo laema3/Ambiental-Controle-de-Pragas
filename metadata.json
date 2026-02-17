@@ -1,0 +1,7 @@
+{
+  "name": "Ambiental Controle de Pragas",
+  "description": "Uma versão modernizada e interativa do serviço de controle de pragas, com consultoria IA integrada.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}

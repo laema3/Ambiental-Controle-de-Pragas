@@ -1,0 +1,73 @@
+import React from 'react';
+import { ShieldCheck, Clock, Award } from 'lucide-react';
+
+interface HeroProps {
+  backgroundImage: string;
+}
+
+export const Hero: React.FC<HeroProps> = ({ backgroundImage }) => {
+  return (
+    <div className="relative bg-brand-blue overflow-hidden transition-all duration-500">
+      {/* Background Image with Overlay */}
+      <div className="absolute inset-0 z-0">
+        <img 
+          key={backgroundImage} // Force re-render animation when image changes
+          src={backgroundImage}
+          alt="Banner Principal" 
+          className="w-full h-full object-cover opacity-60 animate-fade-in"
+        />
+        {/* Degradê ajustado: Mais transparente à direita para clarear a imagem, mas escuro à esquerda para leitura do texto */}
+        <div className="absolute inset-0 bg-gradient-to-r from-brand-blue/95 via-brand-blue/70 to-transparent"></div>
+      </div>
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-32">
+        <div className="lg:w-2/3">
+          <div className="inline-flex items-center px-3 py-1 rounded-full bg-brand-green/10 border border-brand-green/20 text-brand-green text-sm font-semibold mb-6 backdrop-blur-sm bg-brand-blue/30">
+            <span className="flex h-2 w-2 rounded-full bg-brand-green mr-2"></span>
+            Líder em Dedetização Sustentável
+          </div>
+          
+          <h1 className="text-4xl md:text-6xl font-bold text-white leading-tight mb-6 drop-shadow-lg">
+            Proteção invisível,<br />
+            <span className="text-brand-green">segurança total</span> para seu ambiente.
+          </h1>
+          
+          <p className="text-xl text-gray-100 mb-8 max-w-2xl leading-relaxed drop-shadow-md font-medium">
+            Controle de pragas com tecnologia avançada e respeito ao meio ambiente. 
+            Soluções definitivas para residências, comércios e indústrias com atendimento 24 horas.
+          </p>
+
+          <div className="flex flex-col sm:flex-row gap-4 mb-12">
+            <button 
+              onClick={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })}
+              className="px-8 py-4 bg-brand-green hover:bg-brand-dark text-white font-bold rounded-lg shadow-lg hover:shadow-brand-green/20 transition-all transform hover:-translate-y-1"
+            >
+              Solicitar Orçamento Grátis
+            </button>
+            <button 
+              onClick={() => document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' })}
+              className="px-8 py-4 bg-white/20 hover:bg-white/30 text-white font-semibold rounded-lg backdrop-blur-sm transition-all border border-white/30 shadow-sm"
+            >
+              Conhecer Serviços
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-white border-t border-white/20 pt-8">
+            <div className="flex items-center gap-3">
+              <ShieldCheck className="text-brand-green drop-shadow-md" size={24} />
+              <span className="font-semibold drop-shadow-md">Garantia Estendida</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <Clock className="text-brand-green drop-shadow-md" size={24} />
+              <span className="font-semibold drop-shadow-md">Atendimento 24h</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <Award className="text-brand-green drop-shadow-md" size={24} />
+              <span className="font-semibold drop-shadow-md">Certificado ANVISA</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
