@@ -1,7 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Menu, X, Phone } from 'lucide-react';
 
-export const Navbar: React.FC = () => {
+interface NavbarProps {
+  businessInfo: {
+    whatsapp: string;
+    email: string;
+    address: string;
+    instagram: string;
+  };
+}
+
+export const Navbar: React.FC<NavbarProps> = ({ businessInfo }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -53,7 +62,8 @@ export const Navbar: React.FC = () => {
               className="flex items-center gap-2 bg-brand-green hover:bg-brand-green/90 text-white px-5 py-2.5 rounded-full font-bold transition-all transform hover:scale-105"
             >
               <Phone size={18} />
-              <span>(11) 9999-9999</span>
+              {/* Use dynamic WhatsApp from props */}
+              <span>{businessInfo.whatsapp}</span>
             </a>
           </div>
 

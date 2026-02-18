@@ -1,7 +1,16 @@
 import React from 'react';
 import { Facebook, Instagram, Linkedin } from 'lucide-react';
 
-export const Footer: React.FC = () => {
+interface FooterProps {
+  businessInfo: {
+    whatsapp: string;
+    email: string;
+    address: string;
+    instagram: string;
+  };
+}
+
+export const Footer: React.FC<FooterProps> = ({ businessInfo }) => {
   return (
     <footer className="bg-brand-blue text-white py-12 border-t border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
