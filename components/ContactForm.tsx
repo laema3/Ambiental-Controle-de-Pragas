@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Phone, Mail, MapPin, CheckCircle, Loader2 } from 'lucide-react';
 import { saveLead, isFirebaseConfigured } from '../services/firebase';
@@ -19,12 +20,12 @@ export const ContactForm: React.FC = () => {
     try {
       if (isFirebaseConfigured()) {
         await saveLead(formData);
+        setIsSubmitted(true);
       } else {
-        // Envio via WhatsApp fallback caso não configurado
-        console.log("Firebase não configurado. Lead seria:", formData);
+        alert("Configuração de banco de dados pendente. Por favor, contate o administrador.");
       }
-      setIsSubmitted(true);
     } catch (err) {
+      console.error(err);
       alert("Houve um erro ao enviar. Tente novamente mais tarde.");
     } finally {
       setIsLoading(false);
@@ -37,43 +38,57 @@ export const ContactForm: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
           <div>
-            <h2 className="text-3xl md:text-4xl font-bold mb-6">Orçamento Sem Compromisso</h2>
-            <p className="text-gray-300 mb-8 text-lg">Deixe seus dados e um técnico entrará em contato em menos de 1 hora.</p>
+            <h2 className="text-3xl md:text-4xl font-bold mb-6 tracking-tight">Orçamento Sem Compromisso</h2>
+            <p className="text-gray-300 mb-8 text-lg">Deixe seus dados e um técnico entrará em contato em menos de 1 hora para avaliar sua situação.</p>
             <div className="space-y-6">
               <div className="flex items-start">
                 <div className="bg-white/10 p-3 rounded-lg mr-4"><Phone className="text-brand-green" size={24} /></div>
-                <div><h4 className="font-semibold text-lg">WhatsApp Comercial</h4><p className="text-gray-400">(34) 99999-9999</p></div>
+                <div><h4 className="font-bold text-lg uppercase tracking-wider text-xs text-brand-green mb-1">Telefone</h4><p className="text-gray-200 font-bold">(34) 99999-9999</p></div>
               </div>
               <div className="flex items-start">
                 <div className="bg-white/10 p-3 rounded-lg mr-4"><MapPin className="text-brand-green" size={24} /></div>
-                <div><h4 className="font-semibold text-lg">Sede</h4><p className="text-gray-400">Uberaba, MG</p></div>
+                <div><h4 className="font-bold text-lg uppercase tracking-wider text-xs text-brand-green mb-1">Localização</h4><p className="text-gray-200 font-bold">Uberaba, MG e Região</p></div>
               </div>
             </div>
           </div>
-          <div className="bg-white rounded-2xl p-8 shadow-2xl text-gray-800">
+          <div className="bg-white rounded-[2.5rem] p-8 md:p-12 shadow-2xl text-gray-800">
             {isSubmitted ? (
               <div className="text-center py-12 animate-fade-in">
                 <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6"><CheckCircle className="text-green-600" size={40} /></div>
-                <h3 className="text-2xl font-bold mb-2">Mensagem Recebida!</h3>
-                <p className="text-gray-600">Em breve um consultor da Ambiental falará com você.</p>
-                <button onClick={() => setIsSubmitted(false)} className="mt-8 text-brand-green font-bold">Enviar novo orçamento</button>
+                <h3 className="text-2xl font-black mb-2">Mensagem Recebida!</h3>
+                <p className="text-gray-600 font-medium">Obrigado, {formData.nome.split(' ')[0]}. Nossa equipe técnica entrará em contato em breve.</p>
+                <button onClick={() => setIsSubmitted(false)} className="mt-8 px-8 py-3 bg-brand-blue text-white font-black rounded-xl uppercase tracking-widest text-xs">Enviar novo pedido</button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <input required placeholder="Nome" className="px-4 py-3 rounded-lg border border-gray-200 outline-none focus:ring-2 focus:ring-brand-green" value={formData.nome} onChange={e => setFormData({...formData, nome: e.target.value})} />
-                  <input required placeholder="Telefone" className="px-4 py-3 rounded-lg border border-gray-200 outline-none focus:ring-2 focus:ring-brand-green" value={formData.telefone} onChange={e => setFormData({...formData, telefone: e.target.value})} />
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Seu Nome</label>
+                    <input required placeholder="Ex: João Silva" className="w-full px-5 py-3.5 rounded-2xl border border-gray-100 bg-gray-50 outline-none focus:ring-2 focus:ring-brand-green transition-all" value={formData.nome} onChange={e => setFormData({...formData, nome: e.target.value})} />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Telefone / WhatsApp</label>
+                    <input required placeholder="Ex: (34) 99999-9999" className="w-full px-5 py-3.5 rounded-2xl border border-gray-100 bg-gray-50 outline-none focus:ring-2 focus:ring-brand-green transition-all" value={formData.telefone} onChange={e => setFormData({...formData, telefone: e.target.value})} />
+                  </div>
                 </div>
-                <select required className="w-full px-4 py-3 rounded-lg border border-gray-200 outline-none focus:ring-2 focus:ring-brand-green bg-white" value={formData.praga} onChange={e => setFormData({...formData, praga: e.target.value})}>
-                   <option value="">Qual o problema?</option>
-                   <option value="cupim">Cupins</option>
-                   <option value="rato">Roedores</option>
-                   <option value="barata">Baratas</option>
-                   <option value="outro">Outros</option>
-                </select>
-                <textarea rows={3} placeholder="Conte-nos mais..." className="w-full px-4 py-3 rounded-lg border border-gray-200 outline-none focus:ring-2 focus:ring-brand-green" value={formData.detalhes} onChange={e => setFormData({...formData, detalhes: e.target.value})}></textarea>
-                <button type="submit" disabled={isLoading} className="w-full py-4 bg-brand-green text-white font-bold rounded-lg flex items-center justify-center gap-2">
-                  {isLoading ? <Loader2 className="animate-spin" /> : 'Solicitar Orçamento'}
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Qual o Problema?</label>
+                  <select required className="w-full px-5 py-3.5 rounded-2xl border border-gray-100 bg-gray-50 outline-none focus:ring-2 focus:ring-brand-green transition-all appearance-none" value={formData.praga} onChange={e => setFormData({...formData, praga: e.target.value})}>
+                     <option value="">Selecione uma opção...</option>
+                     <option value="cupim">Cupins (Madeira/Solo)</option>
+                     <option value="rato">Roedores (Ratos/Camundongos)</option>
+                     <option value="barata">Baratas e Insetos</option>
+                     <option value="escorpiao">Escorpiões</option>
+                     <option value="pombo">Pombos</option>
+                     <option value="outro">Outros problemas</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Detalhes (Opcional)</label>
+                  <textarea rows={3} placeholder="Descreva brevemente o que está acontecendo..." className="w-full px-5 py-3.5 rounded-2xl border border-gray-100 bg-gray-50 outline-none focus:ring-2 focus:ring-brand-green transition-all" value={formData.detalhes} onChange={e => setFormData({...formData, detalhes: e.target.value})}></textarea>
+                </div>
+                <button type="submit" disabled={isLoading} className="w-full py-5 bg-brand-green text-white font-black rounded-2xl flex items-center justify-center gap-3 shadow-lg shadow-brand-green/20 hover:bg-brand-dark transition-all transform active:scale-95 uppercase tracking-widest text-sm">
+                  {isLoading ? <Loader2 className="animate-spin" /> : 'Solicitar Orçamento Agora'}
                 </button>
               </form>
             )}

@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -7,7 +8,6 @@ import { ContactForm } from './components/ContactForm';
 import { Footer } from './components/Footer';
 import { ChatBot } from './components/ChatBot';
 import { WhatsAppFloat } from './components/WhatsAppFloat';
-// Added ShieldCheck to the imports to fix the error on line 74
 import { CheckCircle2, MapPin, Settings, ShieldCheck } from 'lucide-react';
 import { AdminPanel } from './components/AdminPanel';
 import { getBannerSettings, isFirebaseConfigured, getBusinessInfo } from './services/firebase';
@@ -19,25 +19,31 @@ function App() {
     whatsapp: "(11) 99999-9999",
     email: "contato@ambiental.com.br",
     address: "Uberaba, MG",
-    instagram: "@ambiental"
+    instagram: "@ambiental",
+    status: "online"
   });
 
-  useEffect(() => {
-    const initApp = async () => {
-      if (isFirebaseConfigured()) {
-        const settings = await getBannerSettings();
-        if (settings && settings.hero_image_url) {
-          setHeroImage(settings.hero_image_url);
-        }
-        const info = await getBusinessInfo();
-        if (info) setBusinessInfo(info as any);
+  const loadData = async () => {
+    if (isFirebaseConfigured()) {
+      const settings = await getBannerSettings();
+      if (settings && settings.hero_image_url) {
+        setHeroImage(settings.hero_image_url);
       }
-    };
-    initApp();
+      const info = await getBusinessInfo();
+      if (info) setBusinessInfo(info as any);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
   }, []);
 
   const handleUpdateHeroImage = (url: string) => {
     setHeroImage(url);
+  };
+
+  const handleUpdateBusinessInfo = (info: any) => {
+    setBusinessInfo(info);
   };
 
   return (
@@ -51,7 +57,7 @@ function App() {
         <div className="bg-gray-100 p-1.5 rounded-full group-hover:bg-brand-green/10 transition-colors">
            <Settings size={16} className="group-hover:rotate-90 transition-transform duration-500" />
         </div>
-        <span className="text-[10px] font-black uppercase tracking-widest">Admin</span>
+        <span className="text-[10px] font-black uppercase tracking-widest">Painel</span>
       </button>
 
       <main>
@@ -67,7 +73,6 @@ function App() {
                 <div className="text-brand-green font-black uppercase tracking-widest text-xs mb-4">Sobre a Empresa</div>
                 <h2 className="text-4xl md:text-5xl font-black mb-8 leading-tight">Referência em controle<br/> de pragas em <span className="text-brand-green underline decoration-4 underline-offset-8">{businessInfo.address.split(',')[0]}</span>.</h2>
                 <p className="text-gray-300 text-lg leading-relaxed mb-10 max-w-xl">
-                  {/* Fixed Portuguese typo: decades -> décadas */}
                   Combinamos décadas de experiência prática com as mais recentes tecnologias de biosegurança para garantir que seu ambiente seja seguro, limpo e livre de pragas.
                 </p>
                 <div className="flex items-center gap-5 p-8 bg-white/5 rounded-[2rem] border border-white/10 backdrop-blur-md">
@@ -96,7 +101,13 @@ function App() {
         <ContactForm />
       </main>
       <Footer businessInfo={businessInfo} />
-      <AdminPanel isOpen={isAdminOpen} onClose={() => setIsAdminOpen(false)} currentHeroImage={heroImage} onUpdateHeroImage={handleUpdateHeroImage} />
+      <AdminPanel 
+        isOpen={isAdminOpen} 
+        onClose={() => setIsAdminOpen(false)} 
+        currentHeroImage={heroImage} 
+        onUpdateHeroImage={handleUpdateHeroImage}
+        onUpdateBusinessInfo={handleUpdateBusinessInfo}
+      />
       <ChatBot />
       <WhatsAppFloat whatsapp={businessInfo.whatsapp} />
     </div>

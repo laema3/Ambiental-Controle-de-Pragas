@@ -6,21 +6,19 @@ import { getFirestore, collection, addDoc, getDocs, query, orderBy, updateDoc, d
 // COLE SUAS CREDENCIAIS AQUI PARA DEIXAR FIXO PERMANENTE:
 // ==========================================================
 const FIXED_CONFIG = {
-  apiKey: "AIzaSyDr-ahAvLvasFVb2bnvpBlMDtFkzcCLanY",           // Cole seu apiKey aqui
-  authDomain: "ambiental-controle-de-pragas.firebaseapp.com",       // Cole seu authDomain aqui
-  projectId: "ambiental-controle-de-pragas",        // Cole seu projectId aqui
-  storageBucket: "ambiental-controle-de-pragas.firebasestorage.app",    // Cole seu storageBucket aqui
-  messagingSenderId: "790483459518",// Cole seu messagingSenderId aqui
-  appId: "1:790483459518:web:869752452c0cb695302def",            // Cole seu appId aqui
-  measurementId: "G-PLPE7P4JP4"     // Opcional
+  apiKey: "AIzaSyDr-ahAvLvasFVb2bnvpBlMDtFkzcCLanY",           
+  authDomain: "ambiental-controle-de-pragas.firebaseapp.com",       
+  projectId: "ambiental-controle-de-pragas",        
+  storageBucket: "ambiental-controle-de-pragas.firebasestorage.app",    
+  messagingSenderId: "790483459518",
+  appId: "1:790483459518:web:869752452c0cb695302def",            
+  measurementId: "G-PLPE7P4JP4"     
 };
 
 const getStoredConfig = () => {
-  // Se as chaves fixas acima estiverem preenchidas, usa elas
   if (FIXED_CONFIG.apiKey && FIXED_CONFIG.projectId) {
     return FIXED_CONFIG;
   }
-  // Caso contrário, tenta pegar do localStorage (método antigo)
   const config = localStorage.getItem('firebase_config');
   return config ? JSON.parse(config) : null;
 };
@@ -30,7 +28,6 @@ export const isFirebaseConfigured = () => {
   return config && config.apiKey && config.projectId;
 };
 
-// Indica se está usando o modo fixo ou manual
 export const isUsingFixedConfig = () => {
   return !!(FIXED_CONFIG.apiKey && FIXED_CONFIG.projectId);
 };
@@ -84,7 +81,6 @@ export const fetchLeads = async () => {
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
   } catch (e) {
-    console.error("Erro fetchLeads:", e);
     return [];
   }
 };
@@ -179,6 +175,7 @@ export const getBusinessInfo = async () => {
     whatsapp: "(11) 99999-9999",
     email: "contato@ambiental.com.br",
     address: "Uberaba, MG",
-    instagram: "@ambiental"
+    instagram: "@ambiental",
+    status: "online" // Valor padrão inicial
   };
 };
