@@ -2,9 +2,6 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getFirestore, collection, addDoc, getDocs, query, orderBy, updateDoc, doc, setDoc, getDoc, deleteDoc } from "firebase/firestore";
 
-// ==========================================================
-// COLE SUAS CREDENCIAIS AQUI PARA DEIXAR FIXO PERMANENTE:
-// ==========================================================
 const FIXED_CONFIG = {
   apiKey: "AIzaSyDr-ahAvLvasFVb2bnvpBlMDtFkzcCLanY",           
   authDomain: "ambiental-controle-de-pragas.firebaseapp.com",       
@@ -26,10 +23,6 @@ const getStoredConfig = () => {
 export const isFirebaseConfigured = () => {
   const config = getStoredConfig();
   return config && config.apiKey && config.projectId;
-};
-
-export const isUsingFixedConfig = () => {
-  return !!(FIXED_CONFIG.apiKey && FIXED_CONFIG.projectId);
 };
 
 let app: any = null;
@@ -58,17 +51,13 @@ export const getFirebaseDB = () => {
   return db;
 };
 
-export const saveFirebaseConfig = (config: object) => {
-  localStorage.setItem('firebase_config', JSON.stringify(config));
-};
-
 // --- LEADS ---
 export const saveLead = async (lead: any) => {
   const db = getFirebaseDB();
   if (!db) return null;
   return await addDoc(collection(db, "leads"), {
     ...lead,
-    status: 'pendente',
+    status: 'novo',
     created_at: new Date().toISOString()
   });
 };
@@ -98,6 +87,35 @@ export const deleteLead = async (id: string) => {
   await deleteDoc(doc(db, "leads", id));
 };
 
+// --- CATEGORIES ---
+export const fetchCategories = async () => {
+  const db = getFirebaseDB();
+  if (!db) return [];
+  try {
+    const querySnapshot = await getDocs(collection(db, "categories"));
+    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+  } catch (e) {
+    return [];
+  }
+};
+
+export const saveCategory = async (category: any) => {
+  const db = getFirebaseDB();
+  if (!db) return;
+  const { id, ...data } = category;
+  if (id) {
+    await setDoc(doc(db, "categories", id), data);
+  } else {
+    await addDoc(collection(db, "categories"), data);
+  }
+};
+
+export const deleteCategory = async (id: string) => {
+  const db = getFirebaseDB();
+  if (!db) return;
+  await deleteDoc(doc(db, "categories", id));
+};
+
 // --- SERVICES ---
 export const fetchServices = async () => {
   const db = getFirebaseDB();
@@ -119,6 +137,12 @@ export const saveService = async (service: any) => {
   } else {
     await addDoc(collection(db, "services"), data);
   }
+};
+
+export const deleteService = async (id: string) => {
+  const db = getFirebaseDB();
+  if (!db) return;
+  await deleteDoc(doc(db, "services", id));
 };
 
 // --- TESTIMONIALS ---
@@ -145,7 +169,7 @@ export const deleteTestimonial = async (id: string) => {
   await deleteDoc(doc(db, "testimonials", id));
 };
 
-// --- SETTINGS & BUSINESS INFO ---
+// --- SETTINGS & INFO ---
 export const saveBannerSettings = async (url: string) => {
   const db = getFirebaseDB();
   if (!db) return null;
@@ -176,6 +200,6 @@ export const getBusinessInfo = async () => {
     email: "contato@ambiental.com.br",
     address: "Uberaba, MG",
     instagram: "@ambiental",
-    status: "online" // Valor padrão inicial
+    status: "online"
   };
 };

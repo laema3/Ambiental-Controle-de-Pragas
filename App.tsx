@@ -8,19 +8,24 @@ import { ContactForm } from './components/ContactForm';
 import { Footer } from './components/Footer';
 import { ChatBot } from './components/ChatBot';
 import { WhatsAppFloat } from './components/WhatsAppFloat';
-import { CheckCircle2, MapPin, Settings, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, MapPin, Settings, ShieldCheck, Rat, Loader2 } from 'lucide-react';
 import { AdminPanel } from './components/AdminPanel';
 import { getBannerSettings, isFirebaseConfigured, getBusinessInfo } from './services/firebase';
 
 function App() {
   const [heroImage, setHeroImage] = useState<string>("https://images.unsplash.com/photo-1558449028-b53a39d100fc?q=80&w=1974&auto=format&fit=crop");
   const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0); 
+  const [isLoadingScreen, setIsLoadingScreen] = useState(true);
   const [businessInfo, setBusinessInfo] = useState({
     whatsapp: "(11) 99999-9999",
     email: "contato@ambiental.com.br",
     address: "Uberaba, MG",
     instagram: "@ambiental",
-    status: "online"
+    status: "online",
+    footerDescription: "",
+    contactTitle: "",
+    contactSubtitle: ""
   });
 
   const loadData = async () => {
@@ -30,13 +35,20 @@ function App() {
         setHeroImage(settings.hero_image_url);
       }
       const info = await getBusinessInfo();
-      if (info) setBusinessInfo(info as any);
+      if (info) setBusinessInfo(prev => ({ ...prev, ...info }));
     }
   };
 
   useEffect(() => {
     loadData();
-  }, []);
+    
+    // Timer de 2 segundos para o loader
+    const timer = setTimeout(() => {
+      setIsLoadingScreen(false);
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, [refreshKey]);
 
   const handleUpdateHeroImage = (url: string) => {
     setHeroImage(url);
@@ -46,8 +58,83 @@ function App() {
     setBusinessInfo(info);
   };
 
+  const handleCloseAdmin = () => {
+    setIsAdminOpen(false);
+    setRefreshKey(prev => prev + 1); 
+  };
+
+  if (isLoadingScreen) {
+    return (
+      <div className="fixed inset-0 z-[200] bg-brand-blue flex flex-col items-center justify-center transition-all duration-700 overflow-hidden">
+        {/* Background mesh gradient */}
+        <div className="absolute inset-0 opacity-20">
+          <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-brand-green rounded-full blur-[120px] animate-pulse"></div>
+          <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-600 rounded-full blur-[120px] animate-pulse delay-700"></div>
+        </div>
+
+        <div className="relative z-10">
+          {/* Animated rings */}
+          <div className="absolute inset-0 -m-8 border border-white/5 rounded-full animate-[spin_10s_linear_infinite]"></div>
+          <div className="absolute inset-0 -m-12 border border-brand-green/10 rounded-full animate-[spin_15s_linear_infinite_reverse]"></div>
+          
+          {/* Main loader circle */}
+          <div className="absolute inset-0 -m-4 border-4 border-white/5 border-t-brand-green rounded-full animate-spin"></div>
+          
+          {/* The Rat Icon Container */}
+          <div className="bg-white/5 backdrop-blur-2xl p-10 rounded-[3rem] border border-white/10 shadow-[0_0_50px_rgba(16,185,129,0.1)] relative group overflow-hidden">
+             {/* Scanline effect inside the icon container */}
+             <div className="absolute inset-0 bg-gradient-to-b from-transparent via-brand-green/5 to-transparent h-1/2 w-full animate-[scan_2s_linear_infinite] pointer-events-none"></div>
+             
+             <Rat size={80} className="text-brand-green drop-shadow-[0_0_15px_rgba(16,185,129,0.5)] animate-bounce" />
+          </div>
+        </div>
+        
+        <div className="mt-16 text-center z-10">
+          <div className="overflow-hidden">
+            <h2 className="text-white font-black text-2xl uppercase tracking-[0.4em] animate-[slideUp_0.8s_ease-out_forwards]">
+              Ambiental
+            </h2>
+          </div>
+          <p className="text-brand-green font-black text-[10px] uppercase tracking-[0.6em] mt-3 opacity-0 animate-[fadeIn_0.5s_ease-out_0.5s_forwards]">
+            Controle Inteligente de Pragas
+          </p>
+        </div>
+
+        {/* Dynamic Progress Indicator */}
+        <div className="mt-12 flex flex-col items-center gap-4 z-10">
+          <div className="w-64 h-1 bg-white/5 rounded-full overflow-hidden p-[1px]">
+            <div className="h-full bg-gradient-to-r from-brand-green/40 via-brand-green to-brand-green/40 rounded-full animate-[loading_2s_ease-in-out_forwards] shadow-[0_0_10px_rgba(16,185,129,0.3)]"></div>
+          </div>
+          <div className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] flex items-center gap-2">
+             <span className="animate-pulse">Escaneando Bioma</span>
+             <span className="w-1 h-1 bg-brand-green rounded-full animate-ping"></span>
+          </div>
+        </div>
+
+        <style>{`
+          @keyframes loading {
+            0% { width: 0%; }
+            100% { width: 100%; }
+          }
+          @keyframes scan {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(200%); }
+          }
+          @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+          }
+          @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+          }
+        `}</style>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-brand-green selection:text-white">
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-brand-green selection:text-white animate-fade-in">
       <Navbar businessInfo={businessInfo} />
       
       <button 
@@ -62,7 +149,7 @@ function App() {
 
       <main>
         <Hero backgroundImage={heroImage} />
-        <Services />
+        <Services refreshKey={refreshKey} />
         <section id="about" className="py-32 bg-brand-blue text-white relative overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-full opacity-5 pointer-events-none">
             <div className="absolute top-10 left-10 w-64 h-64 bg-brand-green rounded-full blur-3xl"></div>
@@ -97,13 +184,13 @@ function App() {
             </div>
           </div>
         </section>
-        <Testimonials />
-        <ContactForm />
+        <Testimonials refreshKey={refreshKey} />
+        <ContactForm businessInfo={businessInfo} />
       </main>
       <Footer businessInfo={businessInfo} />
       <AdminPanel 
         isOpen={isAdminOpen} 
-        onClose={() => setIsAdminOpen(false)} 
+        onClose={handleCloseAdmin} 
         currentHeroImage={heroImage} 
         onUpdateHeroImage={handleUpdateHeroImage}
         onUpdateBusinessInfo={handleUpdateBusinessInfo}

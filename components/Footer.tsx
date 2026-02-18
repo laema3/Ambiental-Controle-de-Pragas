@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Facebook, Instagram, Linkedin } from 'lucide-react';
 
@@ -7,6 +8,7 @@ interface FooterProps {
     email: string;
     address: string;
     instagram: string;
+    footerDescription?: string;
   };
 }
 
@@ -25,10 +27,10 @@ export const Footer: React.FC<FooterProps> = ({ businessInfo }) => {
               </span>
             </div>
             <p className="text-gray-400 text-sm max-w-sm mb-6">
-              Soluções modernas em controle de pragas urbanas. Tecnologia, segurança e sustentabilidade para proteger o que é importante para você.
+              {businessInfo.footerDescription || "Soluções modernas em controle de pragas urbanas. Tecnologia, segurança e sustentabilidade para proteger o que é importante para você."}
             </p>
             <div className="flex space-x-4">
-              <a href="#" className="text-gray-400 hover:text-brand-green transition-colors"><Instagram size={20} /></a>
+              <a href={`https://instagram.com/${businessInfo.instagram?.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-brand-green transition-colors"><Instagram size={20} /></a>
               <a href="#" className="text-gray-400 hover:text-brand-green transition-colors"><Facebook size={20} /></a>
               <a href="#" className="text-gray-400 hover:text-brand-green transition-colors"><Linkedin size={20} /></a>
             </div>
@@ -37,11 +39,11 @@ export const Footer: React.FC<FooterProps> = ({ businessInfo }) => {
           <div>
             <h4 className="font-bold mb-4 text-gray-200">Serviços</h4>
             <ul className="space-y-2 text-sm text-gray-400">
-              <li><a href="#" className="hover:text-brand-green transition-colors">Descupinização</a></li>
-              <li><a href="#" className="hover:text-brand-green transition-colors">Desratização</a></li>
-              <li><a href="#" className="hover:text-brand-green transition-colors">Desinsetização</a></li>
-              <li><a href="#" className="hover:text-brand-green transition-colors">Controle de Pombos</a></li>
-              <li><a href="#" className="hover:text-brand-green transition-colors">Limpeza de Caixa d'Água</a></li>
+              <li><a href="#services" className="hover:text-brand-green transition-colors">Descupinização</a></li>
+              <li><a href="#services" className="hover:text-brand-green transition-colors">Desratização</a></li>
+              <li><a href="#services" className="hover:text-brand-green transition-colors">Desinsetização</a></li>
+              <li><a href="#services" className="hover:text-brand-green transition-colors">Controle de Pombos</a></li>
+              <li><a href="#services" className="hover:text-brand-green transition-colors">Limpeza de Caixa d'Água</a></li>
             </ul>
           </div>
 
