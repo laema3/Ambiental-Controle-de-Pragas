@@ -1,12 +1,30 @@
 import { GoogleGenAI } from "@google/genai";
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+let aiInstance: GoogleGenAI | null = null;
+
+const getAI = () => {
+  if (aiInstance) return aiInstance;
+  
+  const apiKey = process.env.API_KEY;
+  if (!apiKey) {
+    console.warn("Gemini API Key not found. Chatbot will not work.");
+    return null;
+  }
+  
+  aiInstance = new GoogleGenAI({ apiKey });
+  return aiInstance;
+};
 
 export const sendMessageToGemini = async (
   message: string, 
   history: { role: 'user' | 'model'; parts: { text: string }[] }[]
 ): Promise<string> => {
   try {
+    const ai = getAI();
+    if (!ai) {
+        return "Desculpe, o chat está temporariamente indisponível (Chave de API não configurada).";
+    }
+
     const model = 'gemini-3-flash-preview';
     
     // Convert simplified history to Gemini format if needed, 
@@ -37,6 +55,6 @@ export const sendMessageToGemini = async (
     return result.text || "Desculpe, não consegui processar sua resposta no momento.";
   } catch (error) {
     console.error("Erro ao comunicar com Gemini:", error);
-    throw new Error("Falha na comunicação com a IA.");
+    return "Desculpe, ocorreu um erro na comunicação. Tente novamente mais tarde.";
   }
 };
