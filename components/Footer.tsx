@@ -8,6 +8,8 @@ interface FooterProps {
     email: string;
     address: string;
     instagram: string;
+    facebook?: string;
+    linkedin?: string;
     footerDescription?: string;
   };
   logoUrl?: string;
@@ -20,25 +22,56 @@ export const Footer: React.FC<FooterProps> = ({ businessInfo, logoUrl }) => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           <div className="col-span-1 md:col-span-2">
             <div className="flex items-center gap-4 mb-4">
-              {logoUrl && (
+              {logoUrl ? (
                 <img src={logoUrl} alt="Ambiental Logo" className="h-12 object-contain w-fit" />
+              ) : (
+                <div className="flex flex-col">
+                  <span className="text-xl font-black tracking-tighter text-white leading-none uppercase">
+                    AMBIENTAL
+                  </span>
+                  <span className="text-[0.6rem] font-black text-white tracking-[0.2em] uppercase mt-0.5 opacity-80">
+                    CONTROLE DE PRAGAS
+                  </span>
+                </div>
               )}
-              <div className="flex flex-col">
-                <span className="text-xl font-black tracking-tighter text-white leading-none uppercase">
-                  AMBIENTAL
-                </span>
-                <span className="text-[0.6rem] font-black text-white tracking-[0.2em] uppercase mt-0.5 opacity-80">
-                  CONTROLE DE PRAGAS
-                </span>
-              </div>
             </div>
             <p className="text-gray-400 text-sm max-w-sm mb-6">
               {businessInfo.footerDescription || "Soluções modernas em controle de pragas urbanas. Tecnologia, segurança e sustentabilidade para proteger o que é importante para você."}
             </p>
             <div className="flex space-x-4">
-              <a href={`https://instagram.com/${businessInfo.instagram?.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-brand-green transition-colors"><Instagram size={20} /></a>
-              <a href="#" className="text-gray-400 hover:text-brand-green transition-colors"><Facebook size={20} /></a>
-              <a href="#" className="text-gray-400 hover:text-brand-green transition-colors"><Linkedin size={20} /></a>
+              {businessInfo.instagram && (
+                <a 
+                  href={businessInfo.instagram.startsWith('http') ? businessInfo.instagram : `https://instagram.com/${businessInfo.instagram.replace('@', '')}`} 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  className="text-gray-400 hover:text-brand-green transition-colors"
+                  title="Instagram"
+                >
+                  <Instagram size={20} />
+                </a>
+              )}
+              {businessInfo.facebook && (
+                <a 
+                  href={businessInfo.facebook} 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  className="text-gray-400 hover:text-brand-green transition-colors"
+                  title="Facebook"
+                >
+                  <Facebook size={20} />
+                </a>
+              )}
+              {businessInfo.linkedin && (
+                <a 
+                  href={businessInfo.linkedin} 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  className="text-gray-400 hover:text-brand-green transition-colors"
+                  title="LinkedIn"
+                >
+                  <Linkedin size={20} />
+                </a>
+              )}
             </div>
           </div>
           

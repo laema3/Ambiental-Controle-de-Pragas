@@ -15,7 +15,9 @@ import { AdminPanel } from './components/AdminPanel';
 import { getBannerSettings, isFirebaseConfigured, getBusinessInfo } from './services/firebase';
 
 function App() {
-  const [heroImage, setHeroImage] = useState<string>("https://images.unsplash.com/photo-1558449028-b53a39d100fc?q=80&w=1974&auto=format&fit=crop");
+  const [heroImage, setHeroImage] = useState<string | string[]>([
+    "https://images.unsplash.com/photo-1558449028-b53a39d100fc?q=80&w=1974&auto=format&fit=crop"
+  ]);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0); 
   const [isLoadingScreen, setIsLoadingScreen] = useState(true);
@@ -24,6 +26,8 @@ function App() {
     email: "contato@ambiental.com.br",
     address: "Uberaba, MG",
     instagram: "@ambiental",
+    facebook: "",
+    linkedin: "",
     status: "online",
     footerDescription: "",
     contactTitle: "",

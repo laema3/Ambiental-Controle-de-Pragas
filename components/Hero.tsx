@@ -1,23 +1,47 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { ShieldCheck, Clock, Award } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 
 interface HeroProps {
-  backgroundImage: string;
+  backgroundImage: string | string[];
 }
 
 export const Hero: React.FC<HeroProps> = ({ backgroundImage }) => {
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  
+  // Normaliza para array, mesmo que venha string única
+  const images = Array.isArray(backgroundImage) 
+    ? backgroundImage 
+    : [backgroundImage];
+
+  useEffect(() => {
+    if (images.length <= 1) return;
+
+    const interval = setInterval(() => {
+      setCurrentImageIndex((prev) => (prev + 1) % images.length);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [images]);
+
   return (
     <div className="relative bg-brand-blue overflow-hidden transition-all duration-500">
       {/* Background Image with Overlay */}
       <div className="absolute inset-0 z-0">
-        <img 
-          key={backgroundImage} // Force re-render animation when image changes
-          src={backgroundImage}
-          alt="Banner Principal" 
-          className="w-full h-full object-cover opacity-60 animate-fade-in"
-        />
+        <AnimatePresence mode="popLayout">
+          <motion.img 
+            key={currentImageIndex}
+            src={images[currentImageIndex]}
+            initial={{ opacity: 0, scale: 1.1 }}
+            animate={{ opacity: 0.6, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 1.5 }}
+            alt="Banner Principal" 
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        </AnimatePresence>
         {/* Degradê ajustado: Mais transparente à direita para clarear a imagem, mas escuro à esquerda para leitura do texto */}
-        <div className="absolute inset-0 bg-gradient-to-r from-brand-blue/95 via-brand-blue/70 to-transparent"></div>
+        <div className="absolute inset-0 bg-gradient-to-r from-brand-blue/95 via-brand-blue/70 to-transparent z-10"></div>
       </div>
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-32">

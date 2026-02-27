@@ -217,7 +217,23 @@ export const saveBusinessInfo = async (info: any) => {
   try {
     const db = getFirebaseDB();
     if (!db) return null;
-    return await setDoc(doc(db, "settings", "business"), info, { merge: true });
+    
+    // Separa as configurações do Hero das configurações de Negócio
+    // O AdminPanel passa tudo junto no objeto 'info', precisamos separar
+    const businessData = { ...info };
+    
+    // Se tiver hero_image_url (que vem do AdminPanel como parte do businessInfo por conveniência),
+    // salvamos na coleção 'settings/hero'
+    if (businessData.hero_image_url) {
+        await setDoc(doc(db, "settings", "hero"), { 
+            hero_image_url: businessData.hero_image_url 
+        }, { merge: true });
+        
+        // Remove do objeto business para não duplicar ou salvar no lugar errado
+        delete businessData.hero_image_url;
+    }
+
+    return await setDoc(doc(db, "settings", "business"), businessData, { merge: true });
   } catch (e) {
     console.error("Erro ao salvar info comercial:", e);
     return null;

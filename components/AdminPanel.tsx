@@ -18,8 +18,8 @@ import {
 interface AdminPanelProps {
   isOpen: boolean;
   onClose: () => void;
-  currentHeroImage: string;
-  onUpdateHeroImage: (url: string) => void;
+  currentHeroImage: string | string[];
+  onUpdateHeroImage: (url: string | string[]) => void;
   onUpdateBusinessInfo?: (info: any) => void;
   initialBusinessInfo?: any;
 }
@@ -51,6 +51,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [uploadingAboutImage, setUploadingAboutImage] = useState(false);
   const [uploadingRegionsImage, setUploadingRegionsImage] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState<'online' | 'offline' | 'checking'>('checking');
+  const [heroUrlInput, setHeroUrlInput] = useState('');
   
   const [leads, setLeads] = useState<any[]>([]);
   const [businessInfo, setBusinessInfo] = useState({
@@ -58,6 +59,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     email: '',
     address: '',
     instagram: '',
+    facebook: '',
+    linkedin: '',
     status: 'online',
     footerDescription: '',
     contactTitle: '',
@@ -154,7 +157,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setLoading(true);
     setSaveSuccess(false);
     try {
-      await saveBusinessInfo(businessInfo);
+      // Inclui a imagem do hero atual no payload de salvamento
+      const dataToSave = {
+        ...businessInfo,
+        hero_image_url: currentHeroImage // Passa o array ou string atual
+      };
+      
+      await saveBusinessInfo(dataToSave);
       if (onUpdateBusinessInfo) onUpdateBusinessInfo(businessInfo);
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
@@ -189,14 +198,44 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       const url = await uploadImage(file, path);
       
       if (url) {
-        onUpdateHeroImage(url);
+        // Se já for array, adiciona. Se for string, converte pra array e adiciona.
+        const currentImages = Array.isArray(currentHeroImage) ? currentHeroImage : [currentHeroImage];
+        // Limita a 5 imagens
+        if (currentImages.length >= 5) {
+            alert("Limite de 5 imagens atingido. Remova uma para adicionar outra.");
+            setUploadingHero(false);
+            return;
+        }
+        const newImages = [...currentImages, url];
+        onUpdateHeroImage(newImages);
         // Opcional: Salvar a URL do banner no Firestore se houver uma coleção para isso
-        // await saveBannerSettings({ hero_image_url: url }); 
+        // await saveBannerSettings({ hero_image_url: newImages }); 
       } else {
         alert("Erro no upload. Verifique as permissões de CORS no Firebase Storage.");
       }
       setUploadingHero(false);
     }
+  };
+
+  const removeHeroImage = (indexToRemove: number) => {
+    const currentImages = Array.isArray(currentHeroImage) ? currentHeroImage : [currentHeroImage];
+    const newImages = currentImages.filter((_, index) => index !== indexToRemove);
+    // Se ficar vazio, coloca uma imagem padrão ou deixa array vazio (mas Hero precisa tratar)
+    onUpdateHeroImage(newImages.length > 0 ? newImages : ["https://images.unsplash.com/photo-1558449028-b53a39d100fc?q=80&w=1974&auto=format&fit=crop"]);
+  };
+
+  const handleAddHeroUrl = () => {
+    if (!heroUrlInput.trim()) return;
+    
+    const currentImages = Array.isArray(currentHeroImage) ? currentHeroImage : [currentHeroImage];
+    if (currentImages.length >= 5) {
+        alert("Limite de 5 imagens atingido. Remova uma para adicionar outra.");
+        return;
+    }
+    
+    const newImages = [...currentImages, heroUrlInput.trim()];
+    onUpdateHeroImage(newImages);
+    setHeroUrlInput('');
   };
 
   const handleAboutImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -495,13 +534,37 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             onChange={e => setBusinessInfo({...businessInfo, email: e.target.value})} 
                           />
                         </div>
-                        <div className="space-y-4 md:col-span-2">
-                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Endereço Exibido</label>
-                          <input 
-                            className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
-                            value={businessInfo.address} 
-                            onChange={e => setBusinessInfo({...businessInfo, address: e.target.value})} 
-                          />
+                        <div className="space-y-4 md:col-span-2 pt-6 border-t border-slate-50">
+                          <h3 className="text-lg font-black text-brand-blue uppercase tracking-tighter mb-2">Redes Sociais</h3>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div className="space-y-4">
+                              <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Instagram (Link ou @)</label>
+                              <input 
+                                className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                                value={businessInfo.instagram} 
+                                onChange={e => setBusinessInfo({...businessInfo, instagram: e.target.value})} 
+                                placeholder="@seuinstagram"
+                              />
+                            </div>
+                            <div className="space-y-4">
+                              <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Facebook (Link)</label>
+                              <input 
+                                className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                                value={businessInfo.facebook || ''} 
+                                onChange={e => setBusinessInfo({...businessInfo, facebook: e.target.value})} 
+                                placeholder="https://facebook.com/..."
+                              />
+                            </div>
+                            <div className="space-y-4">
+                              <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">LinkedIn (Link)</label>
+                              <input 
+                                className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                                value={businessInfo.linkedin || ''} 
+                                onChange={e => setBusinessInfo({...businessInfo, linkedin: e.target.value})} 
+                                placeholder="https://linkedin.com/..."
+                              />
+                            </div>
+                          </div>
                         </div>
                         <div className="space-y-4 md:col-span-2">
                           <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Logomarca (Topo e Rodapé)</label>
@@ -556,37 +619,68 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         </div>
 
                         <div className="space-y-4 md:col-span-2 pt-6 border-t border-slate-50">
-                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Banner Principal (Hero)</label>
-                          <div className="flex gap-4 items-center">
-                            <div className="flex-1 relative">
-                                <input 
-                                  type="file" 
-                                  accept="image/*"
-                                  onChange={handleHeroUpload}
-                                  className="hidden"
-                                  id="hero-upload"
-                                  disabled={uploadingHero}
-                                />
-                                <label 
-                                  htmlFor="hero-upload"
-                                  className={`w-full flex items-center justify-center gap-3 px-6 py-4 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 cursor-pointer hover:border-brand-green hover:bg-brand-green/5 transition-all group ${uploadingHero ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                >
-                                  {uploadingHero ? (
-                                    <Loader2 size={20} className="animate-spin text-brand-green" />
-                                  ) : (
-                                    <ImageIcon size={20} className="text-slate-400 group-hover:text-brand-green" />
-                                  )}
-                                  <span className="text-xs font-bold text-slate-500 group-hover:text-brand-green uppercase tracking-widest">
-                                    {uploadingHero ? 'Enviando...' : 'Alterar Banner Principal'}
-                                  </span>
-                                </label>
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Banner Principal (Carrossel - Máx 5)</label>
+                          <div className="flex flex-col gap-4">
+                            <div className="flex gap-4 items-center">
+                                <div className="flex-1 relative">
+                                    <input 
+                                      type="file" 
+                                      accept="image/*"
+                                      onChange={handleHeroUpload}
+                                      className="hidden"
+                                      id="hero-upload"
+                                      disabled={uploadingHero}
+                                    />
+                                    <label 
+                                      htmlFor="hero-upload"
+                                      className={`w-full flex items-center justify-center gap-3 px-6 py-4 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 cursor-pointer hover:border-brand-green hover:bg-brand-green/5 transition-all group ${uploadingHero ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                    >
+                                      {uploadingHero ? (
+                                        <Loader2 size={20} className="animate-spin text-brand-green" />
+                                      ) : (
+                                        <ImageIcon size={20} className="text-slate-400 group-hover:text-brand-green" />
+                                      )}
+                                      <span className="text-xs font-bold text-slate-500 group-hover:text-brand-green uppercase tracking-widest">
+                                        {uploadingHero ? 'Enviando...' : 'Upload'}
+                                      </span>
+                                    </label>
+                                </div>
+                                <div className="flex-[2] flex gap-2">
+                                  <input 
+                                    className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold text-xs" 
+                                    value={heroUrlInput} 
+                                    onChange={e => setHeroUrlInput(e.target.value)} 
+                                    placeholder="Ou cole a URL da imagem..."
+                                    onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddHeroUrl())}
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={handleAddHeroUrl}
+                                    className="px-6 py-4 bg-brand-blue text-white rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-brand-dark transition-all"
+                                  >
+                                    Adicionar
+                                  </button>
+                                </div>
                             </div>
                             
-                            {currentHeroImage && (
-                              <div className="w-32 h-20 bg-slate-100 rounded-2xl border border-slate-200 flex items-center justify-center overflow-hidden relative group">
-                                <img src={currentHeroImage} alt="Hero Preview" className="w-full h-full object-cover" />
-                              </div>
-                            )}
+                            <div className="flex flex-wrap gap-4 mt-2">
+                              {(Array.isArray(currentHeroImage) ? currentHeroImage : [currentHeroImage]).map((img, idx) => (
+                                <div key={idx} className="w-32 h-20 bg-slate-100 rounded-2xl border border-slate-200 flex items-center justify-center overflow-hidden relative group shadow-sm">
+                                  <img src={img} alt={`Hero Preview ${idx}`} className="w-full h-full object-cover" />
+                                  <button 
+                                    type="button"
+                                    onClick={() => removeHeroImage(idx)}
+                                    className="absolute top-1 right-1 bg-red-500 text-white p-1.5 rounded-full shadow-md hover:bg-red-600 transition-all z-10"
+                                    title="Remover imagem"
+                                  >
+                                    <X size={14} />
+                                  </button>
+                                  <div className="absolute bottom-1 left-1 bg-black/50 text-white text-[8px] px-2 py-0.5 rounded-full font-bold backdrop-blur-sm">
+                                    {idx + 1}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
                           </div>
                         </div>
 
