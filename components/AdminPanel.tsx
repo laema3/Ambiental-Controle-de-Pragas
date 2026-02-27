@@ -12,7 +12,9 @@ import {
   getBusinessInfo, 
   getFirebaseDB,
   uploadImage,
-  checkFirestoreConnection
+  checkFirestoreConnection,
+  checkAdminAuth,
+  updateAdminPassword
 } from '../services/firebase';
 
 interface AdminPanelProps {
@@ -52,6 +54,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [uploadingRegionsImage, setUploadingRegionsImage] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState<'online' | 'offline' | 'checking'>('checking');
   const [heroUrlInput, setHeroUrlInput] = useState('');
+  
+  // Estados para troca de senha
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordSuccess, setPasswordSuccess] = useState('');
+  const [passwordError, setPasswordError] = useState('');
   
   const [leads, setLeads] = useState<any[]>([]);
   const [businessInfo, setBusinessInfo] = useState({
@@ -128,21 +136,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setAuthError('');
     
-    // Simulação de login - Ajuste conforme necessário
-    setTimeout(() => {
-      if (username === 'admin' && password === 'admin') {
+    try {
+      const isValid = await checkAdminAuth(username, password);
+      
+      if (isValid) {
         setIsAuthenticated(true);
         localStorage.setItem('admin_session', 'active');
-        setAuthError('');
       } else {
         setAuthError('Usuário ou senha inválidos.');
       }
-      setLoading(false);
-    }, 600);
+    } catch (error) {
+       setAuthError('Erro ao verificar credenciais.');
+    } finally {
+       setLoading(false);
+    }
   };
 
   const handleLogout = () => {
@@ -268,6 +280,31 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       }
       setUploadingRegionsImage(false);
     }
+  };
+
+  const handleChangePassword = async () => {
+      setPasswordError('');
+      setPasswordSuccess('');
+
+      if (newPassword !== confirmPassword) {
+          setPasswordError("As senhas não coincidem.");
+          return;
+      }
+      if (newPassword.length < 4) {
+          setPasswordError("A senha deve ter pelo menos 4 caracteres.");
+          return;
+      }
+      
+      setLoading(true);
+      const success = await updateAdminPassword(newPassword);
+      if (success) {
+          setPasswordSuccess("Senha atualizada com sucesso! Use a nova senha no próximo login.");
+          setNewPassword('');
+          setConfirmPassword('');
+      } else {
+          setPasswordError("Erro ao atualizar senha. Tente novamente.");
+      }
+      setLoading(false);
   };
 
   if (!isOpen) return null;
@@ -516,6 +553,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   )}
 
                   {activeTab === 'contact' && (
+                    <>
                     <form onSubmit={handleSaveInfo} className="bg-white p-10 md:p-14 rounded-[2.5rem] border border-slate-100 shadow-xl space-y-10 max-w-4xl">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                         <div className="space-y-4">
@@ -867,6 +905,59 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         </button>
                       </div>
                     </form>
+
+                    <div className="mt-10 bg-white p-10 md:p-14 rounded-[2.5rem] border border-slate-100 shadow-xl max-w-4xl">
+                      <h3 className="text-lg font-black text-brand-blue uppercase tracking-tighter mb-6 flex items-center gap-2">
+                        <Lock size={20} className="text-brand-green" /> Segurança do Painel
+                      </h3>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
+                        <div className="space-y-4">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Nova Senha</label>
+                          <input 
+                            type="password"
+                            className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                            value={newPassword} 
+                            onChange={e => setNewPassword(e.target.value)} 
+                            placeholder="Digite a nova senha"
+                          />
+                        </div>
+                        <div className="space-y-4">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Confirmar Nova Senha</label>
+                          <input 
+                            type="password"
+                            className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                            value={confirmPassword} 
+                            onChange={e => setConfirmPassword(e.target.value)} 
+                            placeholder="Repita a nova senha"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="mt-6 flex items-center justify-between">
+                        <div className="flex-1">
+                          {passwordError && (
+                            <div className="text-red-500 text-xs font-black uppercase tracking-widest flex items-center gap-2">
+                              <AlertTriangle size={14} /> {passwordError}
+                            </div>
+                          )}
+                          {passwordSuccess && (
+                            <div className="text-brand-green text-xs font-black uppercase tracking-widest flex items-center gap-2">
+                              <CheckCircle2 size={14} /> {passwordSuccess}
+                            </div>
+                          )}
+                        </div>
+                        <button 
+                          type="button"
+                          onClick={handleChangePassword}
+                          disabled={loading || !newPassword || !confirmPassword}
+                          className="px-8 py-4 bg-slate-800 text-white font-black rounded-2xl uppercase tracking-widest text-[10px] hover:bg-slate-900 transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          Alterar Senha
+                        </button>
+                      </div>
+                    </div>
+                    </>
                   )}
                 </div>
               )}

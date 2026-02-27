@@ -252,6 +252,40 @@ export const getBusinessInfo = async () => {
   }
 };
 
+export const checkAdminAuth = async (user: string, pass: string): Promise<boolean> => {
+  try {
+    const db = getFirebaseDB();
+    if (!db) return user === 'admin' && pass === 'admin'; // Fallback se offline
+
+    const docSnap = await getDoc(doc(db, "settings", "auth"));
+    
+    // Se não existir configuração, cria o padrão admin/admin
+    if (!docSnap.exists()) {
+      await setDoc(doc(db, "settings", "auth"), { username: 'admin', password: 'admin' });
+      return user === 'admin' && pass === 'admin';
+    }
+
+    const data = docSnap.data();
+    return user === (data.username || 'admin') && pass === (data.password || 'admin');
+  } catch (e) {
+    console.error("Erro de autenticação:", e);
+    // Em caso de erro (ex: offline), permite o padrão para não trancar o usuário
+    return user === 'admin' && pass === 'admin';
+  }
+};
+
+export const updateAdminPassword = async (newPassword: string) => {
+  try {
+    const db = getFirebaseDB();
+    if (!db) throw new Error("Banco de dados indisponível");
+    await setDoc(doc(db, "settings", "auth"), { password: newPassword }, { merge: true });
+    return true;
+  } catch (e) {
+    console.error("Erro ao atualizar senha:", e);
+    return false;
+  }
+};
+
 export const checkFirestoreConnection = async (): Promise<boolean> => {
   try {
     const db = getFirebaseDB();
