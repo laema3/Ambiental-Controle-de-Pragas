@@ -63,9 +63,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   
   const [leads, setLeads] = useState<any[]>([]);
   const [businessInfo, setBusinessInfo] = useState({
-    whatsapp: '',
+    whatsapp: '34-3321-5329',
+    fixedPhone: '',
     email: '',
-    address: '',
+    address: 'Rua Ibiá, 159 - Fabrício, Uberaba (MG)',
     instagram: '',
     facebook: '',
     linkedin: '',
@@ -74,6 +75,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     contactTitle: '',
     contactSubtitle: '',
     logoUrl: '',
+    heroTitle: '',
     aboutTitle: '',
     aboutDescription: '',
     aboutImageUrl: '',
@@ -557,19 +559,38 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <form onSubmit={handleSaveInfo} className="bg-white p-10 md:p-14 rounded-[2.5rem] border border-slate-100 shadow-xl space-y-10 max-w-4xl">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                         <div className="space-y-4">
-                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">WhatsApp de Contato</label>
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">WhatsApp (Botão Flutuante)</label>
                           <input 
                             className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
                             value={businessInfo.whatsapp} 
                             onChange={e => setBusinessInfo({...businessInfo, whatsapp: e.target.value})} 
+                            placeholder="(XX) 9XXXX-XXXX"
                           />
                         </div>
                         <div className="space-y-4">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Telefone Fixo (Rodapé)</label>
+                          <input 
+                            className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                            value={businessInfo.fixedPhone || ''} 
+                            onChange={e => setBusinessInfo({...businessInfo, fixedPhone: e.target.value})} 
+                            placeholder="(XX) XXXX-XXXX"
+                          />
+                        </div>
+                        <div className="space-y-4 md:col-span-2">
                           <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Email Público</label>
                           <input 
                             className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
                             value={businessInfo.email} 
                             onChange={e => setBusinessInfo({...businessInfo, email: e.target.value})} 
+                          />
+                        </div>
+                        <div className="space-y-4 md:col-span-2">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Endereço Completo</label>
+                          <input 
+                            className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                            value={businessInfo.address} 
+                            onChange={e => setBusinessInfo({...businessInfo, address: e.target.value})} 
+                            placeholder="Rua, Número - Bairro, Cidade (UF)"
                           />
                         </div>
                         <div className="space-y-4 md:col-span-2 pt-6 border-t border-slate-50">
@@ -654,6 +675,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             )}
                           </div>
                           <p className="text-[10px] text-slate-400 ml-1">Recomendado: Imagem PNG com fundo transparente.</p>
+                        </div>
+
+                        <div className="space-y-4 md:col-span-2 pt-6 border-t border-slate-50">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Título do Banner (Use * para cor verde)</label>
+                          <textarea 
+                            rows={3}
+                            className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold text-lg" 
+                            value={businessInfo.heroTitle || ''} 
+                            onChange={e => setBusinessInfo({...businessInfo, heroTitle: e.target.value})} 
+                            placeholder="Ex: Proteção invisível, *segurança total* para seu ambiente."
+                          />
+                          <p className="text-[10px] text-slate-400 ml-1">
+                            Dica: Coloque o texto que deseja destacar em verde entre asteriscos. Ex: *texto verde*
+                          </p>
                         </div>
 
                         <div className="space-y-4 md:col-span-2 pt-6 border-t border-slate-50">

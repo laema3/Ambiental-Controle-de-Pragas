@@ -22,9 +22,10 @@ function App() {
   const [refreshKey, setRefreshKey] = useState(0); 
   const [isLoadingScreen, setIsLoadingScreen] = useState(true);
   const [businessInfo, setBusinessInfo] = useState({
-    whatsapp: "(11) 99999-9999",
+    whatsapp: "34-3321-5329",
+    fixedPhone: "34-3321-5329",
     email: "contato@ambiental.com.br",
-    address: "Uberaba, MG",
+    address: "Rua Ibiá, 159 - Fabrício, Uberaba (MG)",
     instagram: "@ambiental",
     facebook: "",
     linkedin: "",
@@ -33,6 +34,7 @@ function App() {
     contactTitle: "",
     contactSubtitle: "",
     logoUrl: "",
+    heroTitle: "Em Uberaba, a AMBIENTAL CONTROLE DE PRAGAS, garante proteção invisível, *segurança total* para seu ambiente.",
     aboutTitle: "",
     aboutDescription: "",
     aboutImageUrl: "",
@@ -41,6 +43,18 @@ function App() {
     regionsImageUrl: "",
     citiesList: ""
   });
+
+  useEffect(() => {
+    if (businessInfo.logoUrl) {
+      let link: HTMLLinkElement | null = document.querySelector("link[rel*='icon']");
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = 'shortcut icon';
+        document.head.appendChild(link);
+      }
+      link.href = businessInfo.logoUrl;
+    }
+  }, [businessInfo.logoUrl]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -104,7 +118,7 @@ function App() {
 
       <div className="animate-fade-in">
         <main className="pt-20">
-          <Hero backgroundImage={heroImage} />
+          <Hero backgroundImage={heroImage} title={businessInfo.heroTitle} />
           <Services refreshKey={refreshKey} />
           <About title={businessInfo.aboutTitle} description={businessInfo.aboutDescription} imageUrl={businessInfo.aboutImageUrl} />
           <Regions 

@@ -1,10 +1,11 @@
 
 import React from 'react';
-import { Facebook, Instagram, Linkedin } from 'lucide-react';
+import { Facebook, Instagram, Linkedin, MapPin, Phone } from 'lucide-react';
 
 interface FooterProps {
   businessInfo: {
     whatsapp: string;
+    fixedPhone?: string;
     email: string;
     address: string;
     instagram: string;
@@ -38,6 +39,24 @@ export const Footer: React.FC<FooterProps> = ({ businessInfo, logoUrl }) => {
             <p className="text-gray-400 text-sm max-w-sm mb-6">
               {businessInfo.footerDescription || "Soluções modernas em controle de pragas urbanas. Tecnologia, segurança e sustentabilidade para proteger o que é importante para você."}
             </p>
+            
+            <div className="bg-white/5 p-6 rounded-2xl border border-white/10 max-w-sm mb-6">
+                <div className="flex items-start gap-3 mb-4">
+                    <MapPin className="text-brand-green shrink-0 mt-1" size={20} />
+                    <div>
+                        <h5 className="text-xs font-black uppercase tracking-widest text-brand-green mb-1">Endereço</h5>
+                        <p className="text-sm font-medium text-white">{businessInfo.address || "Endereço não cadastrado"}</p>
+                    </div>
+                </div>
+                <div className="flex items-start gap-3">
+                    <Phone className="text-brand-green shrink-0 mt-1" size={20} />
+                    <div>
+                        <h5 className="text-xs font-black uppercase tracking-widest text-brand-green mb-1">Telefone</h5>
+                        <p className="text-sm font-medium text-white">{businessInfo.fixedPhone || businessInfo.whatsapp || "Telefone não cadastrado"}</p>
+                    </div>
+                </div>
+            </div>
+
             <div className="flex space-x-4">
               {businessInfo.instagram && (
                 <a 

@@ -4,15 +4,35 @@ import { motion, AnimatePresence } from 'motion/react';
 
 interface HeroProps {
   backgroundImage: string | string[];
+  title?: string;
 }
 
-export const Hero: React.FC<HeroProps> = ({ backgroundImage }) => {
+export const Hero: React.FC<HeroProps> = ({ backgroundImage, title }) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   
   // Normaliza para array, mesmo que venha string única
   const images = Array.isArray(backgroundImage) 
     ? backgroundImage 
     : [backgroundImage];
+
+  // Função para processar o título e aplicar a cor verde onde tiver asteriscos
+  const renderTitle = (text: string) => {
+    if (!text) return (
+      <>
+        Proteção invisível,<br />
+        <span className="text-brand-green">segurança total</span> para seu ambiente.
+      </>
+    );
+
+    const parts = text.split('*');
+    return parts.map((part, index) => {
+      // Partes ímpares (1, 3, 5...) estavam entre asteriscos
+      if (index % 2 === 1) {
+        return <span key={index} className="text-brand-green">{part}</span>;
+      }
+      return part;
+    });
+  };
 
   useEffect(() => {
     if (images.length <= 1) return;
@@ -52,8 +72,7 @@ export const Hero: React.FC<HeroProps> = ({ backgroundImage }) => {
           </div>
           
           <h1 className="text-4xl md:text-6xl font-bold text-white leading-tight mb-6 drop-shadow-lg">
-            Proteção invisível,<br />
-            <span className="text-brand-green">segurança total</span> para seu ambiente.
+            {renderTitle(title || "")}
           </h1>
           
           <p className="text-xl text-gray-100 mb-8 max-w-2xl leading-relaxed drop-shadow-md font-medium">
