@@ -10,9 +10,10 @@ interface NavbarProps {
     instagram: string;
     status?: string;
   };
+  logoUrl?: string;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ businessInfo }) => {
+export const Navbar: React.FC<NavbarProps> = ({ businessInfo, logoUrl }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -20,7 +21,7 @@ export const Navbar: React.FC<NavbarProps> = ({ businessInfo }) => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20);
     };
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -28,6 +29,7 @@ export const Navbar: React.FC<NavbarProps> = ({ businessInfo }) => {
     { name: 'Início', href: '#', icon: <Home size={18} /> },
     { name: 'Serviços', href: '#services', icon: <Shield size={18} /> },
     { name: 'Sobre Nós', href: '#about', icon: <Info size={18} /> },
+    { name: 'Regiões', href: '#regions', icon: <Briefcase size={18} /> },
     { name: 'Contato', href: '#contact', icon: <MessageSquare size={18} /> },
   ];
 
@@ -40,24 +42,40 @@ export const Navbar: React.FC<NavbarProps> = ({ businessInfo }) => {
     } else {
       const el = document.querySelector(href);
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
+        const offset = 80; // Altura aproximada do navbar
+        const bodyRect = document.body.getBoundingClientRect().top;
+        const elementRect = el.getBoundingClientRect().top;
+        const elementPosition = elementRect - bodyRect;
+        const offsetPosition = elementPosition - offset;
+
+        window.scrollTo({
+          top: offsetPosition,
+          behavior: 'smooth'
+        });
       }
     }
   };
 
   return (
-    <nav className={`fixed w-full z-50 transition-all duration-500 ${isScrolled ? 'bg-brand-blue/98 backdrop-blur-md shadow-2xl py-3 border-b border-white/5' : 'bg-transparent py-6'}`}>
+    <nav 
+      className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 border-b border-white/10 bg-brand-blue shadow-2xl ${
+        isScrolled ? 'py-3' : 'py-5'
+      }`}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center">
           
           {/* Logo */}
           <div className="flex-shrink-0 flex items-center gap-4 cursor-pointer" onClick={() => handleNavClick('#')}>
+            {logoUrl && (
+              <img src={logoUrl} alt="Ambiental Logo" className="h-12 object-contain" />
+            )}
             <div className="flex flex-col">
-              <span className="text-2xl font-black tracking-tighter text-white leading-none">
+              <span className="text-xl md:text-2xl font-black tracking-tighter text-white leading-none uppercase">
                 AMBIENTAL
               </span>
-              <span className="text-[0.65rem] font-black text-brand-green tracking-[0.2em] uppercase mt-0.5">
-                Controle de Pragas
+              <span className="text-[0.6rem] md:text-[0.65rem] font-black text-white tracking-[0.2em] uppercase mt-0.5 opacity-80">
+                CONTROLE DE PRAGAS
               </span>
             </div>
           </div>

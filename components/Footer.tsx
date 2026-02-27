@@ -10,21 +10,27 @@ interface FooterProps {
     instagram: string;
     footerDescription?: string;
   };
+  logoUrl?: string;
 }
 
-export const Footer: React.FC<FooterProps> = ({ businessInfo }) => {
+export const Footer: React.FC<FooterProps> = ({ businessInfo, logoUrl }) => {
   return (
     <footer className="bg-brand-blue text-white py-12 border-t border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           <div className="col-span-1 md:col-span-2">
-            <div className="flex flex-col mb-4">
-              <span className="text-2xl font-bold tracking-tighter text-white leading-none">
-                AMBIENTAL
-              </span>
-              <span className="text-xs font-bold text-brand-green tracking-widest uppercase mt-1">
-                Controle de Pragas
-              </span>
+            <div className="flex items-center gap-4 mb-4">
+              {logoUrl && (
+                <img src={logoUrl} alt="Ambiental Logo" className="h-12 object-contain w-fit" />
+              )}
+              <div className="flex flex-col">
+                <span className="text-xl font-black tracking-tighter text-white leading-none uppercase">
+                  AMBIENTAL
+                </span>
+                <span className="text-[0.6rem] font-black text-white tracking-[0.2em] uppercase mt-0.5 opacity-80">
+                  CONTROLE DE PRAGAS
+                </span>
+              </div>
             </div>
             <p className="text-gray-400 text-sm max-w-sm mb-6">
               {businessInfo.footerDescription || "Soluções modernas em controle de pragas urbanas. Tecnologia, segurança e sustentabilidade para proteger o que é importante para você."}

@@ -23,7 +23,9 @@ export const ChatBot: React.FC = () => {
   };
 
   useEffect(() => {
-    scrollToBottom();
+    if (isOpen) {
+      scrollToBottom();
+    }
   }, [messages, isOpen]);
 
   const handleSend = async () => {
@@ -78,7 +80,7 @@ export const ChatBot: React.FC = () => {
       {/* Floating Toggle Button */}
       <button
         onClick={toggleChat}
-        className={`fixed bottom-6 right-6 z-50 p-4 rounded-full shadow-lg transition-all duration-300 ${
+        className={`fixed bottom-6 right-6 z-[100] p-4 rounded-full shadow-lg transition-all duration-300 ${
           isOpen ? 'bg-red-500 rotate-90' : 'bg-brand-green hover:bg-brand-dark'
         } text-white`}
         aria-label="Chat de suporte"
@@ -88,7 +90,7 @@ export const ChatBot: React.FC = () => {
 
       {/* Chat Window */}
       <div
-        className={`fixed bottom-24 right-6 z-40 w-full max-w-sm bg-white rounded-2xl shadow-2xl transition-all duration-300 transform origin-bottom-right overflow-hidden border border-gray-100 ${
+        className={`fixed bottom-24 right-6 z-[99] w-full max-w-sm bg-white rounded-2xl shadow-2xl transition-all duration-300 transform origin-bottom-right overflow-hidden border border-gray-100 ${
           isOpen ? 'scale-100 opacity-100' : 'scale-0 opacity-0 pointer-events-none'
         }`}
         style={{ maxHeight: '600px', height: '80vh' }}

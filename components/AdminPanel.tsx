@@ -1,20 +1,19 @@
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
-  X, Save, Lock, AlertCircle, LayoutDashboard, Inbox, Image as ImageIcon, 
-  Flame, Briefcase, MessageSquare, Phone, Trash2, Check, Clock, 
-  TrendingUp, Plus, Edit2, CloudUpload, Wand2, Loader2, Info, Copy, 
-  ShieldCheck, Star, Ban, CircleDot, Send, Instagram, Mail, MapPin, ArrowLeft,
-  Layers, Sparkles, FileText, AlignLeft
+  X, Save, Lock, LayoutDashboard, Inbox, Image as ImageIcon, 
+  Flame, Phone, Trash2, CircleDot, Loader2, AlertTriangle,
+  User, Key, LogOut, CheckCircle2
 } from 'lucide-react';
 import { 
-  isFirebaseConfigured, fetchLeads, saveBannerSettings, 
-  updateLeadStatus, deleteLead, fetchServices, saveService, deleteService,
-  fetchTestimonials, saveTestimonial, deleteTestimonial, 
-  saveBusinessInfo, getBusinessInfo, fetchCategories, saveCategory, deleteCategory
+  fetchLeads, 
+  deleteLead, 
+  saveBusinessInfo, 
+  getBusinessInfo, 
+  getFirebaseDB,
+  uploadImage,
+  checkFirestoreConnection
 } from '../services/firebase';
-import { sendMessageToGemini } from '../services/geminiService';
-import { GoogleGenAI } from "@google/genai";
 
 interface AdminPanelProps {
   isOpen: boolean;
@@ -22,42 +21,38 @@ interface AdminPanelProps {
   currentHeroImage: string;
   onUpdateHeroImage: (url: string) => void;
   onUpdateBusinessInfo?: (info: any) => void;
+  initialBusinessInfo?: any;
 }
 
-type Tab = 'dashboard' | 'leads' | 'categories' | 'services' | 'testimonials' | 'contact' | 'banner';
+type Tab = 'dashboard' | 'leads' | 'contact';
 
-interface ConfirmState {
-  isOpen: boolean;
-  title: string;
-  message: string;
-  onConfirm: () => void;
-  type: 'danger' | 'info';
-}
-
-export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose, currentHeroImage, onUpdateHeroImage, onUpdateBusinessInfo }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+export const AdminPanel: React.FC<AdminPanelProps> = ({ 
+  isOpen, 
+  onClose, 
+  onUpdateBusinessInfo,
+  initialBusinessInfo,
+  currentHeroImage,
+  onUpdateHeroImage
+}) => {
+  // Autenticação com persistência simples
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    return localStorage.getItem('admin_session') === 'active';
+  });
+  
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [dbError, setDbError] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingHero, setUploadingHero] = useState(false);
+  const [uploadingAboutImage, setUploadingAboutImage] = useState(false);
+  const [uploadingRegionsImage, setUploadingRegionsImage] = useState(false);
+  const [connectionStatus, setConnectionStatus] = useState<'online' | 'offline' | 'checking'>('checking');
   
   const [leads, setLeads] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
-  const [services, setServices] = useState<any[]>([]);
-  const [testimonials, setTestimonials] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [isGeneratingIA, setIsGeneratingIA] = useState(false);
-  const [isGeneratingIcon, setIsGeneratingIcon] = useState(false);
-  const [permissionError, setPermissionError] = useState(false);
-
-  const [confirmModal, setConfirmModal] = useState<ConfirmState>({
-    isOpen: false,
-    title: '',
-    message: '',
-    onConfirm: () => {},
-    type: 'info'
-  });
-
   const [businessInfo, setBusinessInfo] = useState({
     whatsapp: '',
     email: '',
@@ -66,40 +61,65 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose, current
     status: 'online',
     footerDescription: '',
     contactTitle: '',
-    contactSubtitle: ''
+    contactSubtitle: '',
+    logoUrl: '',
+    aboutTitle: '',
+    aboutDescription: '',
+    aboutImageUrl: '',
+    regionsTitle: '',
+    regionsDescription: '',
+    regionsImageUrl: '',
+    citiesList: ''
   });
 
-  const [bannerUrl, setBannerUrl] = useState(currentHeroImage);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [editingService, setEditingService] = useState<any>(null);
-  const [editingCategory, setEditingCategory] = useState<any>(null);
-  const [newTestimonial, setNewTestimonial] = useState({ name: '', role: '', content: '', rating: 5 });
+  useEffect(() => {
+    if (initialBusinessInfo) {
+      setBusinessInfo(prev => ({ ...prev, ...initialBusinessInfo }));
+    }
+  }, [initialBusinessInfo]);
 
   useEffect(() => {
-    if (isAuthenticated && isFirebaseConfigured()) {
-      loadAllData();
+    if (isOpen && isAuthenticated) {
+      loadInitialData();
     }
-  }, [isAuthenticated, activeTab]);
+  }, [isOpen, isAuthenticated, activeTab]);
 
-  const loadAllData = async () => {
-    setLoading(true);
-    setPermissionError(false);
-    try {
-      if (activeTab === 'leads' || activeTab === 'dashboard') setLeads(await fetchLeads());
-      if (activeTab === 'categories') setCategories(await fetchCategories());
-      if (activeTab === 'services') {
-        setServices(await fetchServices());
-        setCategories(await fetchCategories());
-      }
-      if (activeTab === 'testimonials') setTestimonials(await fetchTestimonials());
+  useEffect(() => {
+    if (isOpen) {
+      const checkStatus = async () => {
+        setConnectionStatus('checking');
+        const isConnected = await checkFirestoreConnection();
+        setConnectionStatus(isConnected ? 'online' : 'offline');
+      };
       
-      const info = await getBusinessInfo();
-      if (info) {
-        setBusinessInfo(prev => ({ ...prev, ...info }));
+      checkStatus();
+      const interval = setInterval(checkStatus, 30000); // Checa a cada 30s
+      return () => clearInterval(interval);
+    }
+  }, [isOpen]);
+
+  const loadInitialData = async () => {
+    setLoading(true);
+    setDbError(false);
+    try {
+      const db = getFirebaseDB();
+      if (!db) {
+        setDbError(true);
+        setLoading(false);
+        return;
       }
-    } catch (e: any) {
-      console.error(e);
-      if (e.code === 'permission-denied') setPermissionError(true);
+
+      const [info, leadsData] = await Promise.all([
+        getBusinessInfo().catch(() => null),
+        (activeTab === 'leads' || activeTab === 'dashboard') ? fetchLeads().catch(() => []) : Promise.resolve([])
+      ]);
+
+      if (info) setBusinessInfo(prev => ({ ...prev, ...info }));
+      if (leadsData) setLeads(leadsData);
+
+    } catch (e) {
+      console.error("Erro no carregamento administrativo:", e);
+      setDbError(true);
     } finally {
       setLoading(false);
     }
@@ -107,271 +127,655 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose, current
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (username === 'admin' && password === 'admin') {
-      setIsAuthenticated(true);
-      setAuthError('');
-    } else {
-      setAuthError('Credenciais inválidas.');
-    }
+    setLoading(true);
+    
+    // Simulação de login - Ajuste conforme necessário
+    setTimeout(() => {
+      if (username === 'admin' && password === 'admin') {
+        setIsAuthenticated(true);
+        localStorage.setItem('admin_session', 'active');
+        setAuthError('');
+      } else {
+        setAuthError('Usuário ou senha inválidos.');
+      }
+      setLoading(false);
+    }, 600);
   };
 
-  const handleSaveBusinessInfo = async (e: React.FormEvent) => {
+  const handleLogout = () => {
+    setIsAuthenticated(false);
+    localStorage.removeItem('admin_session');
+    setUsername('');
+    setPassword('');
+  };
+
+  const handleSaveInfo = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setSaveSuccess(false);
     try {
       await saveBusinessInfo(businessInfo);
       if (onUpdateBusinessInfo) onUpdateBusinessInfo(businessInfo);
-      alert("Configurações do site atualizadas!");
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
     } catch (err) {
-      console.error(err);
-      alert("Erro ao salvar informações.");
+      alert("Erro ao salvar no banco de dados.");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleUpdateLeadStatus = async (id: string, newStatus: string) => {
-    try {
-      await updateLeadStatus(id, newStatus);
-      loadAllData();
-    } catch (e) {
-      console.error(e);
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setUploadingLogo(true);
+      const file = e.target.files[0];
+      const path = `logos/${Date.now()}_${file.name}`;
+      const url = await uploadImage(file, path);
+      
+      if (url) {
+        setBusinessInfo(prev => ({ ...prev, logoUrl: url }));
+      } else {
+        alert("Erro no upload. Verifique as permissões de CORS no Firebase Storage.");
+      }
+      setUploadingLogo(false);
     }
   };
 
-  const getStatusStyle = (status: string) => {
-    switch(status) {
-      case 'novo': return 'bg-blue-100 text-blue-700 border-blue-200';
-      case 'pendente': return 'bg-orange-100 text-orange-700 border-orange-200';
-      case 'atendido': return 'bg-emerald-100 text-emerald-700 border-emerald-200';
-      case 'cancelado': return 'bg-red-100 text-red-700 border-red-200';
-      default: return 'bg-gray-100 text-gray-700 border-gray-200';
+  const handleHeroUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setUploadingHero(true);
+      const file = e.target.files[0];
+      const path = `banners/${Date.now()}_${file.name}`;
+      const url = await uploadImage(file, path);
+      
+      if (url) {
+        onUpdateHeroImage(url);
+        // Opcional: Salvar a URL do banner no Firestore se houver uma coleção para isso
+        // await saveBannerSettings({ hero_image_url: url }); 
+      } else {
+        alert("Erro no upload. Verifique as permissões de CORS no Firebase Storage.");
+      }
+      setUploadingHero(false);
+    }
+  };
+
+  const handleAboutImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setUploadingAboutImage(true);
+      const file = e.target.files[0];
+      const path = `about/${Date.now()}_${file.name}`;
+      const url = await uploadImage(file, path);
+      
+      if (url) {
+        setBusinessInfo(prev => ({ ...prev, aboutImageUrl: url }));
+      } else {
+        alert("Erro no upload. Verifique as permissões de CORS no Firebase Storage.");
+      }
+      setUploadingAboutImage(false);
+    }
+  };
+
+  const handleRegionsImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setUploadingRegionsImage(true);
+      const file = e.target.files[0];
+      const path = `regions/${Date.now()}_${file.name}`;
+      const url = await uploadImage(file, path);
+      
+      if (url) {
+        setBusinessInfo(prev => ({ ...prev, regionsImageUrl: url }));
+      } else {
+        alert("Erro no upload. Verifique as permissões de CORS no Firebase Storage.");
+      }
+      setUploadingRegionsImage(false);
     }
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] bg-slate-900/95 backdrop-blur-md flex items-center justify-center p-0 md:p-6 text-gray-800">
-      
-      {/* Container Principal do Painel */}
-      <div className="bg-white w-full max-w-7xl h-full md:h-[92vh] rounded-none md:rounded-[2.5rem] shadow-2xl flex flex-col md:flex-row overflow-hidden relative">
+    <div className="fixed inset-0 z-[9999] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+      <div className="bg-white w-full max-w-6xl h-full md:h-[85vh] md:rounded-[2.5rem] shadow-2xl flex flex-col md:flex-row overflow-hidden animate-fade-in border border-white/20">
         
         {!isAuthenticated ? (
-          /* TELA DE LOGIN - RECONSTRUÍDA PARA SOLIDEZ */
-          <div className="flex-1 flex flex-col items-center justify-center bg-slate-50 relative p-6">
-            <button 
-              onClick={onClose}
-              className="absolute top-8 left-8 flex items-center gap-3 text-gray-400 hover:text-brand-blue transition-all font-black text-[10px] uppercase tracking-[0.2em] group"
-            >
-              <div className="w-8 h-8 rounded-full bg-white shadow-md flex items-center justify-center group-hover:bg-brand-blue group-hover:text-white transition-all">
-                <ArrowLeft size={14} />
-              </div>
-              Sair do Painel
-            </button>
-
-            <form onSubmit={handleLogin} className="w-full max-w-sm bg-white p-10 md:p-14 rounded-[3rem] shadow-2xl border border-gray-100 transform animate-fade-in">
+          <div className="flex-1 flex flex-col items-center justify-center bg-white p-8 relative overflow-hidden">
+            {/* Background pattern */}
+            <div className="absolute top-0 right-0 w-64 h-64 bg-brand-green/5 rounded-full blur-3xl -mr-32 -mt-32"></div>
+            <div className="absolute bottom-0 left-0 w-64 h-64 bg-brand-blue/5 rounded-full blur-3xl -ml-32 -mb-32"></div>
+            
+            <div className="w-full max-w-md relative z-10">
               <div className="text-center mb-10">
-                <div className="w-20 h-20 bg-brand-green/10 rounded-[2rem] flex items-center justify-center mx-auto mb-6">
-                  <Lock size={32} className="text-brand-green" />
+                <div className="w-20 h-20 bg-brand-blue rounded-3xl flex items-center justify-center mx-auto mb-6 text-brand-green shadow-xl shadow-brand-blue/20">
+                  <Lock size={32} />
                 </div>
-                <h2 className="text-3xl font-black text-gray-900 uppercase tracking-tighter">Login Restrito</h2>
-                <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest mt-2">Ambiente Administrativo Ambiental</p>
+                <h2 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">Painel de Controle</h2>
+                <p className="text-slate-400 text-sm font-bold uppercase tracking-widest mt-2">Acesso Restrito - Ambiental</p>
               </div>
-              <div className="space-y-4">
-                <div className="space-y-1">
-                  <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest ml-1">Usuário</label>
-                  <input type="text" placeholder="admin" className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl outline-none font-bold focus:ring-2 focus:ring-brand-green/20 transition-all" value={username} onChange={e => setUsername(e.target.value)} />
+
+              <form onSubmit={handleLogin} className="space-y-5">
+                <div className="relative group">
+                  <div className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-brand-green transition-colors">
+                    <User size={18} />
+                  </div>
+                  <input 
+                    type="text" 
+                    placeholder="Usuário" 
+                    autoComplete="username"
+                    className="w-full pl-14 pr-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                    value={username} 
+                    onChange={e => setUsername(e.target.value)} 
+                  />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest ml-1">Senha</label>
-                  <input type="password" placeholder="admin" className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl outline-none font-bold focus:ring-2 focus:ring-brand-green/20 transition-all" value={password} onChange={e => setPassword(e.target.value)} />
+                
+                <div className="relative group">
+                  <div className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-brand-green transition-colors">
+                    <Key size={18} />
+                  </div>
+                  <input 
+                    type="password" 
+                    placeholder="Senha" 
+                    autoComplete="current-password"
+                    className="w-full pl-14 pr-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                    value={password} 
+                    onChange={e => setPassword(e.target.value)} 
+                  />
                 </div>
-                {authError && <p className="text-red-500 text-[10px] font-black uppercase tracking-widest text-center animate-pulse">{authError}</p>}
-                <button type="submit" className="w-full py-5 bg-brand-green text-white font-black rounded-2xl shadow-xl shadow-brand-green/20 uppercase tracking-widest text-[11px] transition-all hover:bg-brand-dark transform active:scale-95 mt-4">
-                  Acessar Gerenciamento
+
+                {authError && (
+                  <div className="bg-red-50 text-red-500 p-4 rounded-xl flex items-center gap-3 animate-fade-in border border-red-100">
+                    <AlertTriangle size={18} />
+                    <span className="text-xs font-black uppercase tracking-widest">{authError}</span>
+                  </div>
+                )}
+
+                <button 
+                  type="submit" 
+                  disabled={loading}
+                  className="w-full py-5 bg-brand-blue text-white font-black rounded-2xl uppercase tracking-widest text-[11px] hover:bg-brand-dark transition-all shadow-lg flex items-center justify-center gap-3 disabled:opacity-70"
+                >
+                  {loading ? <Loader2 size={18} className="animate-spin" /> : 'Entrar no Sistema'}
                 </button>
-              </div>
-            </form>
+              </form>
+              
+              <button 
+                onClick={onClose} 
+                className="w-full mt-6 py-4 text-slate-400 font-black text-[10px] uppercase tracking-[0.2em] hover:text-slate-600 transition-colors"
+              >
+                Voltar ao site
+              </button>
+            </div>
           </div>
         ) : (
           <>
-            {/* SIDEBAR DO PAINEL LOGADO */}
-            <div className="w-full md:w-80 bg-brand-blue text-white p-10 flex flex-col border-r border-white/5">
-              <div className="mb-12">
-                <div className="flex items-center gap-5">
-                  <div className="w-12 h-12 bg-brand-green rounded-2xl flex items-center justify-center">
-                    <Flame size={24} className="text-white" />
-                  </div>
-                  <div>
-                    <h3 className="font-black text-xl uppercase tracking-tighter leading-none text-white">Ambiental</h3>
-                    <p className="text-[10px] text-brand-green font-black uppercase tracking-widest mt-1">Gestão v2.0</p>
-                  </div>
+            {/* Sidebar */}
+            <div className="w-full md:w-72 bg-brand-blue text-white p-8 flex flex-col shrink-0 border-r border-white/5">
+              <div className="mb-12 flex items-center gap-4">
+                <div className="bg-brand-green/20 p-2 rounded-xl text-brand-green">
+                  <Flame size={20} />
                 </div>
+                <h3 className="font-black text-lg uppercase tracking-tighter text-white">Ambiental</h3>
               </div>
-
+              
               <nav className="flex-1 space-y-2">
                 {[
                   { id: 'dashboard', icon: LayoutDashboard, label: 'Resumo' },
-                  { id: 'leads', icon: Inbox, label: 'Orçamentos' },
-                  { id: 'categories', icon: Layers, label: 'Categorias' },
-                  { id: 'services', icon: Briefcase, label: 'Serviços' },
-                  { id: 'testimonials', icon: MessageSquare, label: 'Avaliações' },
-                  { id: 'contact', icon: Phone, label: 'Contatos e Site' },
-                  { id: 'banner', icon: ImageIcon, label: 'Capa' }
+                  { id: 'leads', icon: Inbox, label: 'Leads de Orçamentos' },
+                  { id: 'contact', icon: Phone, label: 'Informações do Site' }
                 ].map((item) => (
                   <button 
-                    key={item.id}
-                    onClick={() => setActiveTab(item.id as Tab)}
-                    className={`w-full flex items-center gap-5 px-6 py-4 rounded-2xl transition-all font-black text-[11px] uppercase tracking-widest ${activeTab === item.id ? 'bg-brand-green text-white shadow-lg' : 'hover:bg-white/5 text-gray-400'}`}
+                    key={item.id} 
+                    onClick={() => setActiveTab(item.id as Tab)} 
+                    className={`w-full flex items-center gap-4 px-6 py-4 rounded-2xl transition-all font-black text-[10px] uppercase tracking-widest ${
+                      activeTab === item.id 
+                      ? 'bg-brand-green text-white shadow-lg shadow-brand-green/20' 
+                      : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                    }`}
                   >
                     <item.icon size={18} /> {item.label}
                   </button>
                 ))}
               </nav>
 
-              <button onClick={() => setIsAuthenticated(false)} className="mt-10 flex items-center gap-5 px-6 py-4 text-red-400 hover:bg-red-500/10 rounded-2xl transition-all font-black text-[11px] uppercase tracking-widest">
-                <X size={18} /> Encerrar Sessão
-              </button>
+              <div className="mt-10 pt-8 border-t border-white/5 space-y-4">
+                <div className="flex items-center gap-3 px-4">
+                  <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-[10px] font-bold">AD</div>
+                  <div className="overflow-hidden">
+                    <p className="text-[10px] font-black uppercase tracking-widest truncate">Administrador</p>
+                    <p className="text-[9px] text-slate-500 font-bold uppercase truncate">admin@ambiental.com</p>
+                  </div>
+                </div>
+                <button 
+                  onClick={handleLogout} 
+                  className="w-full flex items-center gap-4 px-6 py-4 rounded-2xl text-red-400 hover:bg-red-400/10 transition-all font-black text-[10px] uppercase tracking-widest"
+                >
+                  <LogOut size={18} /> Sair
+                </button>
+                <div className={`text-[9px] font-black uppercase tracking-widest text-center flex items-center justify-center gap-2 ${connectionStatus === 'online' ? 'text-brand-green' : 'text-red-500'}`}>
+                  <div className={`w-2 h-2 rounded-full ${connectionStatus === 'online' ? 'bg-brand-green' : 'bg-red-500'} animate-pulse`}></div>
+                  {connectionStatus === 'online' ? 'Sistema Online' : 'Sistema Offline'}
+                </div>
+              </div>
             </div>
 
-            {/* ÁREA DE CONTEÚDO */}
-            <div className="flex-1 bg-slate-50 overflow-y-auto p-6 md:p-14 pb-32 hide-scrollbar">
-              
-              {activeTab === 'dashboard' && (
-                <div className="space-y-12 animate-fade-in">
-                   <h1 className="text-4xl font-black text-gray-900 uppercase tracking-tighter">Painel de Ativos</h1>
-                   <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                      <div className="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm">
-                         <div className="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-2 flex items-center gap-2"><CircleDot size={12}/> Novos</div>
-                         <div className="text-5xl font-black text-brand-blue tracking-tighter">{leads.filter(l => l.status === 'novo' || !l.status).length}</div>
-                      </div>
-                      <div className="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm">
-                         <div className="text-[10px] font-black text-orange-500 uppercase tracking-widest mb-2 flex items-center gap-2"><Clock size={12}/> Pendentes</div>
-                         <div className="text-5xl font-black text-brand-blue tracking-tighter">{leads.filter(l => l.status === 'pendente').length}</div>
-                      </div>
-                      <div className="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm">
-                         <div className="text-[10px] font-black text-emerald-500 uppercase tracking-widest mb-2 flex items-center gap-2"><Check size={12}/> Atendidos</div>
-                         <div className="text-5xl font-black text-brand-blue tracking-tighter">{leads.filter(l => l.status === 'atendido').length}</div>
-                      </div>
-                      <div className="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm">
-                         <div className="text-[10px] font-black text-red-500 uppercase tracking-widest mb-2 flex items-center gap-2"><Ban size={12}/> Cancelados</div>
-                         <div className="text-5xl font-black text-brand-blue tracking-tighter">{leads.filter(l => l.status === 'cancelado').length}</div>
-                      </div>
-                   </div>
-                </div>
-              )}
+            {/* Main Content Area */}
+            <div className="flex-1 bg-slate-50 overflow-y-auto p-8 md:p-12 relative">
+              <button 
+                onClick={onClose} 
+                className="absolute top-8 right-8 text-slate-400 hover:text-slate-900 transition-colors p-2 hover:bg-slate-200 rounded-full"
+              >
+                <X size={24} />
+              </button>
 
-              {activeTab === 'leads' && (
-                <div className="space-y-10 animate-fade-in">
-                  <h1 className="text-4xl font-black text-gray-900 uppercase tracking-tighter">Gestão de Orçamentos</h1>
-                  <div className="bg-white rounded-[3rem] shadow-sm border border-gray-100 overflow-hidden">
-                    <table className="w-full text-left">
-                      <thead className="bg-gray-50 border-b border-gray-100">
-                        <tr className="text-[10px] font-black uppercase text-gray-400 tracking-[0.3em]">
-                          <th className="px-10 py-8">Cliente</th>
-                          <th className="px-10 py-8">Problema</th>
-                          <th className="px-10 py-8">Status</th>
-                          <th className="px-10 py-8 text-right">Ações</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-50">
-                        {leads.map(lead => (
-                          <tr key={lead.id} className="hover:bg-slate-50 transition-all duration-300">
-                            <td className="px-10 py-8">
-                              <div className="font-black text-gray-900 text-base">{lead.nome}</div>
-                              <div className="text-[11px] text-gray-400 font-bold tracking-widest mt-1">{lead.telefone}</div>
-                            </td>
-                            <td className="px-10 py-8">
-                               <span className="px-4 py-1.5 bg-brand-blue/5 text-brand-blue text-[10px] font-black rounded-full uppercase tracking-widest">{lead.praga}</span>
-                            </td>
-                            <td className="px-10 py-8">
-                               <select 
-                                 className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border outline-none cursor-pointer ${getStatusStyle(lead.status || 'novo')}`}
-                                 value={lead.status || 'novo'}
-                                 onChange={(e) => handleUpdateLeadStatus(lead.id, e.target.value)}
-                               >
-                                 <option value="novo">🔵 Novo</option>
-                                 <option value="pendente">🟠 Pendente</option>
-                                 <option value="atendido">🟢 Atendido</option>
-                                 <option value="cancelado">🔴 Cancelado</option>
-                               </select>
-                            </td>
-                            <td className="px-10 py-8 text-right">
-                               <button onClick={() => deleteLead(lead.id).then(loadAllData)} className="p-3 text-gray-300 hover:text-red-500 rounded-xl transition-all"><Trash2 size={18} /></button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+              {dbError ? (
+                <div className="flex flex-col items-center justify-center h-full text-center max-w-md mx-auto">
+                  <div className="bg-red-100 p-6 rounded-full text-red-600 mb-6">
+                    <AlertTriangle size={48} />
                   </div>
+                  <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tighter">Erro de Conexão</h2>
+                  <p className="text-slate-500 mt-4 font-medium leading-relaxed">
+                    O serviço de banco de dados (Firestore) não está disponível ou há um conflito de versões carregadas.
+                  </p>
+                  <div className="mt-8 bg-white p-4 rounded-2xl border border-red-50 text-[10px] font-mono text-left w-full overflow-hidden text-red-400">
+                    Status: FAILED_PRECONDITION (Service firestore is not available)
+                  </div>
+                  <button 
+                    onClick={loadInitialData} 
+                    className="mt-8 px-10 py-4 bg-brand-blue text-white rounded-2xl text-[11px] font-black uppercase tracking-widest hover:bg-brand-dark transition-all shadow-xl"
+                  >
+                    Tentar Novamente
+                  </button>
                 </div>
-              )}
+              ) : (
+                <div className="animate-fade-in h-full">
+                  <div className="flex items-center justify-between mb-12">
+                    <div>
+                      <h1 className="text-4xl font-black text-slate-900 uppercase tracking-tighter">
+                        {activeTab === 'dashboard' ? 'Início' : activeTab === 'leads' ? 'Orçamentos' : 'Configurações'}
+                      </h1>
+                      <p className="text-slate-400 text-xs font-bold uppercase tracking-widest mt-2">
+                        {activeTab === 'dashboard' ? 'Visão geral do sistema' : activeTab === 'leads' ? 'Gestão de solicitações' : 'Dados exibidos no site'}
+                      </p>
+                    </div>
+                    
+                    {loading && (
+                      <div className="flex items-center gap-3 text-brand-green font-black text-[10px] uppercase tracking-widest">
+                        <Loader2 className="animate-spin" size={16} /> Carregando...
+                      </div>
+                    )}
+                  </div>
 
-              {activeTab === 'contact' && (
-                <div className="max-w-3xl space-y-12 animate-fade-in">
-                  <h1 className="text-4xl font-black text-gray-900 uppercase tracking-tighter">Configurações do Site</h1>
-                  <div className="bg-white p-10 md:p-14 rounded-[3rem] border border-gray-100 shadow-sm">
-                    <form onSubmit={handleSaveBusinessInfo} className="space-y-10">
-                       {/* DADOS DE CONTATO */}
-                       <div className="space-y-6">
-                         <div className="flex items-center gap-3 text-brand-green">
-                           <Phone size={18}/>
-                           <h3 className="font-black text-xs uppercase tracking-[0.2em]">Canais de Atendimento</h3>
-                         </div>
-                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="space-y-1">
-                              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">WhatsApp</label>
-                              <input className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl outline-none font-bold focus:ring-2 focus:ring-brand-green/20" value={businessInfo.whatsapp} onChange={e => setBusinessInfo({...businessInfo, whatsapp: e.target.value})} placeholder="(34) 99999-9999" />
-                            </div>
-                            <div className="space-y-1">
-                              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">E-mail Profissional</label>
-                              <input className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl outline-none font-bold focus:ring-2 focus:ring-brand-green/20" value={businessInfo.email} onChange={e => setBusinessInfo({...businessInfo, email: e.target.value})} placeholder="contato@empresa.com" />
-                            </div>
-                         </div>
-                         <div className="space-y-1">
-                           <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Localização Principal</label>
-                           <input className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl outline-none font-bold focus:ring-2 focus:ring-brand-green/20" value={businessInfo.address} onChange={e => setBusinessInfo({...businessInfo, address: e.target.value})} placeholder="Cidade, Estado" />
-                         </div>
+                  {activeTab === 'dashboard' && (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                       <div className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm">
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Total de Leads</p>
+                          <h4 className="text-4xl font-black text-brand-blue">{leads.length}</h4>
                        </div>
-
-                       <div className="h-px bg-gray-100"></div>
-
-                       {/* TEXTOS DINÂMICOS */}
-                       <div className="space-y-6">
-                         <div className="flex items-center gap-3 text-brand-blue">
-                           <FileText size={18}/>
-                           <h3 className="font-black text-xs uppercase tracking-[0.2em]">Textos do Formulário e Rodapé</h3>
-                         </div>
-                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="space-y-1">
-                              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Título do Orçamento</label>
-                              <input className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl outline-none font-bold" value={businessInfo.contactTitle} onChange={e => setBusinessInfo({...businessInfo, contactTitle: e.target.value})} placeholder="Ex: Solicite um Orçamento Grátis" />
-                            </div>
-                            <div className="space-y-1">
-                              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Subtítulo do Orçamento</label>
-                              <input className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl outline-none font-bold" value={businessInfo.contactSubtitle} onChange={e => setBusinessInfo({...businessInfo, contactSubtitle: e.target.value})} placeholder="Ex: Deixe seus dados e ligamos agora" />
-                            </div>
-                         </div>
-                         <div className="space-y-1">
-                           <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Descrição do Rodapé (Sobre a Empresa)</label>
-                           <textarea className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl outline-none font-bold min-h-[100px] leading-relaxed" value={businessInfo.footerDescription} onChange={e => setBusinessInfo({...businessInfo, footerDescription: e.target.value})} placeholder="Escreva uma breve descrição para o final da página..." />
-                         </div>
+                       <div className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm">
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Status do Banco</p>
+                          <div className={`flex items-center gap-2 ${connectionStatus === 'online' ? 'text-brand-green' : connectionStatus === 'checking' ? 'text-yellow-500' : 'text-red-500'}`}>
+                            <CircleDot size={14} className={connectionStatus === 'checking' ? 'animate-spin' : 'animate-pulse'} />
+                            <h4 className="text-xl font-black uppercase tracking-tighter">
+                              {connectionStatus === 'online' ? 'Operacional' : connectionStatus === 'checking' ? 'Verificando...' : 'Offline'}
+                            </h4>
+                          </div>
                        </div>
+                       <div className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm">
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Última Atualização</p>
+                          <h4 className="text-sm font-black text-slate-600 uppercase">Agora mesmo</h4>
+                       </div>
+                    </div>
+                  )}
 
-                       <button type="submit" disabled={loading} className="w-full py-5 bg-brand-green text-white font-black rounded-2xl shadow-xl uppercase tracking-widest text-[11px] flex items-center justify-center gap-3 hover:bg-brand-dark transition-all">
-                         {loading ? <Loader2 className="animate-spin" size={18}/> : <Save size={18}/>}
-                         Publicar Alterações no Site
-                       </button>
+                  {activeTab === 'leads' && (
+                    <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-xl overflow-hidden">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left">
+                          <thead className="bg-slate-50 border-b border-slate-100">
+                            <tr>
+                              <th className="px-10 py-6 text-[10px] font-black uppercase text-slate-400 tracking-widest">Cliente</th>
+                              <th className="px-10 py-6 text-[10px] font-black uppercase text-slate-400 tracking-widest">Problema</th>
+                              <th className="px-10 py-6 text-[10px] font-black uppercase text-slate-400 tracking-widest text-right">Ações</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-50">
+                            {leads.length > 0 ? leads.map(l => (
+                              <tr key={l.id} className="hover:bg-slate-50/50 transition-all group">
+                                <td className="px-10 py-6">
+                                  <div className="font-bold text-slate-900">{l.nome}</div>
+                                  <div className="text-[10px] text-brand-green font-black uppercase tracking-widest mt-1 flex items-center gap-1">
+                                    <Phone size={10} /> {l.telefone}
+                                  </div>
+                                </td>
+                                <td className="px-10 py-6">
+                                  <span className="px-4 py-1.5 bg-slate-100 rounded-full text-[10px] font-black text-slate-600 uppercase tracking-widest">
+                                    {l.praga || 'Não especificado'}
+                                  </span>
+                                  {l.detalhes && <p className="text-xs text-slate-400 mt-2 line-clamp-1">{l.detalhes}</p>}
+                                </td>
+                                <td className="px-10 py-6 text-right">
+                                  <button 
+                                    onClick={() => deleteLead(l.id).then(loadInitialData)} 
+                                    className="p-3 text-red-400 hover:bg-red-50 hover:text-red-600 rounded-2xl transition-all"
+                                    title="Excluir Lead"
+                                  >
+                                    <Trash2 size={18} />
+                                  </button>
+                                </td>
+                              </tr>
+                            )) : (
+                              <tr>
+                                <td colSpan={3} className="px-10 py-24 text-center">
+                                  <Inbox size={48} className="mx-auto text-slate-200 mb-4" />
+                                  <p className="font-black text-slate-300 uppercase tracking-[0.2em] text-xs">Caixa de entrada vazia</p>
+                                </td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeTab === 'contact' && (
+                    <form onSubmit={handleSaveInfo} className="bg-white p-10 md:p-14 rounded-[2.5rem] border border-slate-100 shadow-xl space-y-10 max-w-4xl">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                        <div className="space-y-4">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">WhatsApp de Contato</label>
+                          <input 
+                            className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                            value={businessInfo.whatsapp} 
+                            onChange={e => setBusinessInfo({...businessInfo, whatsapp: e.target.value})} 
+                          />
+                        </div>
+                        <div className="space-y-4">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Email Público</label>
+                          <input 
+                            className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                            value={businessInfo.email} 
+                            onChange={e => setBusinessInfo({...businessInfo, email: e.target.value})} 
+                          />
+                        </div>
+                        <div className="space-y-4 md:col-span-2">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Endereço Exibido</label>
+                          <input 
+                            className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                            value={businessInfo.address} 
+                            onChange={e => setBusinessInfo({...businessInfo, address: e.target.value})} 
+                          />
+                        </div>
+                        <div className="space-y-4 md:col-span-2">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Logomarca (Topo e Rodapé)</label>
+                          <div className="flex gap-4 items-center">
+                            <div className="flex-1 relative">
+                                <input 
+                                  type="file" 
+                                  accept="image/*"
+                                  onChange={handleLogoUpload}
+                                  className="hidden"
+                                  id="logo-upload"
+                                  disabled={uploadingLogo}
+                                />
+                                <label 
+                                  htmlFor="logo-upload"
+                                  className={`w-full flex items-center justify-center gap-3 px-6 py-4 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 cursor-pointer hover:border-brand-green hover:bg-brand-green/5 transition-all group ${uploadingLogo ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                >
+                                  {uploadingLogo ? (
+                                    <Loader2 size={20} className="animate-spin text-brand-green" />
+                                  ) : (
+                                    <ImageIcon size={20} className="text-slate-400 group-hover:text-brand-green" />
+                                  )}
+                                  <span className="text-xs font-bold text-slate-500 group-hover:text-brand-green uppercase tracking-widest">
+                                    {uploadingLogo ? 'Enviando...' : 'Upload da Logo'}
+                                  </span>
+                                </label>
+                            </div>
+                            
+                            <div className="flex-[2]">
+                              <input 
+                                className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold text-xs" 
+                                value={businessInfo.logoUrl || ''} 
+                                onChange={e => setBusinessInfo({...businessInfo, logoUrl: e.target.value})} 
+                                placeholder="Ou cole a URL da imagem aqui..."
+                              />
+                            </div>
+
+                            {businessInfo.logoUrl && (
+                              <div className="w-20 h-20 bg-slate-100 rounded-2xl border border-slate-200 flex items-center justify-center p-2 relative group">
+                                <img src={businessInfo.logoUrl} alt="Preview" className="max-w-full max-h-full object-contain" />
+                                <button 
+                                  type="button"
+                                  onClick={() => setBusinessInfo({...businessInfo, logoUrl: ''})}
+                                  className="absolute -top-2 -right-2 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                                >
+                                  <X size={12} />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                          <p className="text-[10px] text-slate-400 ml-1">Recomendado: Imagem PNG com fundo transparente.</p>
+                        </div>
+
+                        <div className="space-y-4 md:col-span-2 pt-6 border-t border-slate-50">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Banner Principal (Hero)</label>
+                          <div className="flex gap-4 items-center">
+                            <div className="flex-1 relative">
+                                <input 
+                                  type="file" 
+                                  accept="image/*"
+                                  onChange={handleHeroUpload}
+                                  className="hidden"
+                                  id="hero-upload"
+                                  disabled={uploadingHero}
+                                />
+                                <label 
+                                  htmlFor="hero-upload"
+                                  className={`w-full flex items-center justify-center gap-3 px-6 py-4 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 cursor-pointer hover:border-brand-green hover:bg-brand-green/5 transition-all group ${uploadingHero ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                >
+                                  {uploadingHero ? (
+                                    <Loader2 size={20} className="animate-spin text-brand-green" />
+                                  ) : (
+                                    <ImageIcon size={20} className="text-slate-400 group-hover:text-brand-green" />
+                                  )}
+                                  <span className="text-xs font-bold text-slate-500 group-hover:text-brand-green uppercase tracking-widest">
+                                    {uploadingHero ? 'Enviando...' : 'Alterar Banner Principal'}
+                                  </span>
+                                </label>
+                            </div>
+                            
+                            {currentHeroImage && (
+                              <div className="w-32 h-20 bg-slate-100 rounded-2xl border border-slate-200 flex items-center justify-center overflow-hidden relative group">
+                                <img src={currentHeroImage} alt="Hero Preview" className="w-full h-full object-cover" />
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="space-y-4 md:col-span-2 pt-6 border-t border-slate-50">
+                          <h3 className="text-lg font-black text-brand-blue uppercase tracking-tighter mb-2">Seção Sobre Nós</h3>
+                          
+                          <div className="space-y-4">
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Imagem da Seção</label>
+                            <div className="flex gap-4 items-center">
+                              <div className="flex-1 relative">
+                                  <input 
+                                    type="file" 
+                                    accept="image/*"
+                                    onChange={handleAboutImageUpload}
+                                    className="hidden"
+                                    id="about-image-upload"
+                                    disabled={uploadingAboutImage}
+                                  />
+                                  <label 
+                                    htmlFor="about-image-upload"
+                                    className={`w-full flex items-center justify-center gap-3 px-6 py-4 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 cursor-pointer hover:border-brand-green hover:bg-brand-green/5 transition-all group ${uploadingAboutImage ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                  >
+                                    {uploadingAboutImage ? (
+                                      <Loader2 size={20} className="animate-spin text-brand-green" />
+                                    ) : (
+                                      <ImageIcon size={20} className="text-slate-400 group-hover:text-brand-green" />
+                                    )}
+                                    <span className="text-xs font-bold text-slate-500 group-hover:text-brand-green uppercase tracking-widest">
+                                    {uploadingAboutImage ? 'Enviando...' : 'Upload da Imagem'}
+                                  </span>
+                                </label>
+                            </div>
+
+                            <div className="flex-[2]">
+                              <input 
+                                className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold text-xs" 
+                                value={businessInfo.aboutImageUrl || ''} 
+                                onChange={e => setBusinessInfo({...businessInfo, aboutImageUrl: e.target.value})} 
+                                placeholder="Ou cole a URL da imagem aqui..."
+                              />
+                            </div>
+                            
+                            {businessInfo.aboutImageUrl && (
+                                <div className="w-32 h-20 bg-slate-100 rounded-2xl border border-slate-200 flex items-center justify-center overflow-hidden relative group">
+                                  <img src={businessInfo.aboutImageUrl} alt="About Preview" className="w-full h-full object-cover" />
+                                  <button 
+                                    type="button"
+                                    onClick={() => setBusinessInfo({...businessInfo, aboutImageUrl: ''})}
+                                    className="absolute -top-2 -right-2 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                                  >
+                                    <X size={12} />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                            <p className="text-[10px] text-slate-400 ml-1 mt-2">
+                              Após carregar a imagem, clique em "ATUALIZAR SITE" no final da página para salvar.
+                            </p>
+                          </div>
+
+                          <div className="space-y-4">
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Título da Seção</label>
+                            <input 
+                              className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                              value={businessInfo.aboutTitle || ''} 
+                              onChange={e => setBusinessInfo({...businessInfo, aboutTitle: e.target.value})} 
+                              placeholder="Ex: Excelência em Controle de Pragas"
+                            />
+                          </div>
+
+                          <div className="space-y-4">
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Descrição (Texto)</label>
+                            <textarea 
+                              rows={6}
+                              className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold leading-relaxed" 
+                              value={businessInfo.aboutDescription || ''} 
+                              onChange={e => setBusinessInfo({...businessInfo, aboutDescription: e.target.value})} 
+                              placeholder="Descreva a empresa..."
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-4 md:col-span-2 pt-6 border-t border-slate-50">
+                          <h3 className="text-lg font-black text-brand-blue uppercase tracking-tighter mb-2">Seção Regiões Atendidas</h3>
+                          
+                          <div className="space-y-4">
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Imagem da Seção</label>
+                            <div className="flex gap-4 items-center">
+                              <div className="flex-1 relative">
+                                  <input 
+                                    type="file" 
+                                    accept="image/*"
+                                    onChange={handleRegionsImageUpload}
+                                    className="hidden"
+                                    id="regions-image-upload"
+                                    disabled={uploadingRegionsImage}
+                                  />
+                                  <label 
+                                    htmlFor="regions-image-upload"
+                                    className={`w-full flex items-center justify-center gap-3 px-6 py-4 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 cursor-pointer hover:border-brand-green hover:bg-brand-green/5 transition-all group ${uploadingRegionsImage ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                  >
+                                    {uploadingRegionsImage ? (
+                                      <Loader2 size={20} className="animate-spin text-brand-green" />
+                                    ) : (
+                                      <ImageIcon size={20} className="text-slate-400 group-hover:text-brand-green" />
+                                    )}
+                                    <span className="text-xs font-bold text-slate-500 group-hover:text-brand-green uppercase tracking-widest">
+                                      {uploadingRegionsImage ? 'Enviando...' : 'Upload da Imagem'}
+                                    </span>
+                                  </label>
+                              </div>
+
+                              <div className="flex-[2]">
+                                <input 
+                                  className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold text-xs" 
+                                  value={businessInfo.regionsImageUrl || ''} 
+                                  onChange={e => setBusinessInfo({...businessInfo, regionsImageUrl: e.target.value})} 
+                                  placeholder="Ou cole a URL da imagem aqui..."
+                                />
+                              </div>
+                              
+                              {businessInfo.regionsImageUrl && (
+                                <div className="w-32 h-20 bg-slate-100 rounded-2xl border border-slate-200 flex items-center justify-center overflow-hidden relative group">
+                                  <img src={businessInfo.regionsImageUrl} alt="Regions Preview" className="w-full h-full object-cover" />
+                                  <button 
+                                    type="button"
+                                    onClick={() => setBusinessInfo({...businessInfo, regionsImageUrl: ''})}
+                                    className="absolute -top-2 -right-2 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                                  >
+                                    <X size={12} />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="space-y-4">
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Título da Seção</label>
+                            <input 
+                              className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                              value={businessInfo.regionsTitle || ''} 
+                              onChange={e => setBusinessInfo({...businessInfo, regionsTitle: e.target.value})} 
+                              placeholder="Ex: Regiões Atendidas"
+                            />
+                          </div>
+
+                          <div className="space-y-4">
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Descrição da Seção</label>
+                            <textarea 
+                              rows={4}
+                              className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold leading-relaxed" 
+                              value={businessInfo.regionsDescription || ''} 
+                              onChange={e => setBusinessInfo({...businessInfo, regionsDescription: e.target.value})} 
+                              placeholder="Descreva como a empresa atua nas regiões..."
+                            />
+                          </div>
+
+                          <div className="space-y-4">
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Cidades Atendidas (Separadas por vírgula)</label>
+                            <textarea 
+                              rows={3}
+                              className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold leading-relaxed" 
+                              value={businessInfo.citiesList || ''} 
+                              onChange={e => setBusinessInfo({...businessInfo, citiesList: e.target.value})} 
+                              placeholder="Ex: Uberaba, Uberlândia, Araxá, Sacramento..."
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="pt-6 border-t border-slate-50 flex items-center justify-between">
+                        {saveSuccess && (
+                          <div className="flex items-center gap-2 text-brand-green animate-fade-in font-black text-[10px] uppercase tracking-widest">
+                            <CheckCircle2 size={16} /> Alterações salvas com sucesso!
+                          </div>
+                        )}
+                        <button 
+                          type="submit" 
+                          disabled={loading} 
+                          className="ml-auto px-12 py-5 bg-brand-green text-white font-black rounded-2xl uppercase tracking-widest text-[11px] hover:bg-brand-dark transition-all shadow-xl shadow-brand-green/20 flex items-center gap-3 disabled:opacity-70"
+                        >
+                          {loading ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />} 
+                          Atualizar Site
+                        </button>
+                      </div>
                     </form>
-                  </div>
+                  )}
                 </div>
               )}
-
-              {/* OUTRAS ABAS (Mantidas Conforme Funcionamento Original) */}
-              {activeTab === 'categories' && <div className="animate-fade-in"><h1 className="text-4xl font-black uppercase tracking-tighter mb-8">Categorias</h1><p className="text-gray-400 font-bold uppercase text-xs">Utilize os botões laterais para gerenciar seus ativos.</p></div>}
-              {/* ... (as abas de serviços, avaliações e banner continuam operacionais como antes) */}
-
             </div>
           </>
         )}

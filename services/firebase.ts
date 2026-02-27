@@ -1,205 +1,257 @@
 
-import { initializeApp, getApps, getApp } from "firebase/app";
-import { getFirestore, collection, addDoc, getDocs, query, orderBy, updateDoc, doc, setDoc, getDoc, deleteDoc } from "firebase/firestore";
+import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
+import { 
+  getFirestore, 
+  collection, 
+  addDoc, 
+  getDocs, 
+  query, 
+  orderBy, 
+  updateDoc, 
+  doc, 
+  setDoc, 
+  getDoc, 
+  deleteDoc,
+  limit,
+  initializeFirestore,
+  Firestore
+} from "firebase/firestore";
+import { 
+  getStorage, 
+  ref, 
+  uploadBytes, 
+  getDownloadURL,
+  FirebaseStorage
+} from "firebase/storage";
 
 const FIXED_CONFIG = {
   apiKey: "AIzaSyDr-ahAvLvasFVb2bnvpBlMDtFkzcCLanY",           
   authDomain: "ambiental-controle-de-pragas.firebaseapp.com",       
   projectId: "ambiental-controle-de-pragas",        
-  storageBucket: "ambiental-controle-de-pragas.firebasestorage.app",    
+  storageBucket: "ambiental-controle-de-pragas.appspot.com",    
   messagingSenderId: "790483459518",
   appId: "1:790483459518:web:869752452c0cb695302def",            
   measurementId: "G-PLPE7P4JP4"     
 };
 
-const getStoredConfig = () => {
-  if (FIXED_CONFIG.apiKey && FIXED_CONFIG.projectId) {
-    return FIXED_CONFIG;
-  }
-  const config = localStorage.getItem('firebase_config');
-  return config ? JSON.parse(config) : null;
-};
+let appInstance: FirebaseApp | null = null;
+let dbInstance: Firestore | null = null;
+let storageInstance: FirebaseStorage | null = null;
 
 export const isFirebaseConfigured = () => {
-  const config = getStoredConfig();
-  return config && config.apiKey && config.projectId;
+  return !!FIXED_CONFIG.apiKey && !!FIXED_CONFIG.projectId;
 };
 
-let app: any = null;
-let db: any = null;
-
-const initFirebase = () => {
-  const config = getStoredConfig();
-  if (!config) return null;
+export const getFirebaseDB = (): Firestore | null => {
+  if (dbInstance) return dbInstance;
 
   try {
-    if (getApps().length === 0) {
-      app = initializeApp(config);
-    } else {
-      app = getApp();
+    if (!appInstance) {
+      const apps = getApps();
+      if (apps.length === 0) {
+        appInstance = initializeApp(FIXED_CONFIG);
+      } else {
+        appInstance = getApp();
+      }
     }
-    db = getFirestore(app);
-    return { db };
+    
+    // Garantir que o Firestore seja inicializado com a instância correta do App
+    if (!dbInstance) {
+      try {
+        dbInstance = initializeFirestore(appInstance, {
+          experimentalForceLongPolling: true,
+        });
+      } catch (e: any) {
+        // Se já foi inicializado (ex: hot reload), pega a instância existente
+        if (e.code === 'failed-precondition' || e.message.includes('already been called')) {
+           dbInstance = getFirestore(appInstance);
+        } else {
+           throw e;
+        }
+      }
+    }
+    return dbInstance;
   } catch (error) {
-    console.error("Erro ao inicializar Firebase:", error);
+    console.error("Erro Crítico ao inicializar Firestore:", error);
     return null;
   }
 };
 
-export const getFirebaseDB = () => {
-  if (!db) initFirebase();
-  return db;
+export const getFirebaseStorage = (): FirebaseStorage | null => {
+  if (storageInstance) return storageInstance;
+
+  try {
+    if (!appInstance) {
+      const apps = getApps();
+      if (apps.length === 0) {
+        appInstance = initializeApp(FIXED_CONFIG);
+      } else {
+        appInstance = getApp();
+      }
+    }
+    
+    if (!storageInstance) {
+      storageInstance = getStorage(appInstance);
+    }
+    return storageInstance;
+  } catch (error) {
+    console.error("Erro Crítico ao inicializar Storage:", error);
+    return null;
+  }
 };
 
-// --- LEADS ---
+// --- FUNÇÕES DE DADOS ---
+
+export const uploadImage = async (file: File, path: string): Promise<string | null> => {
+  try {
+    const storage = getFirebaseStorage();
+    if (!storage) return null;
+
+    const storageRef = ref(storage, path);
+    const snapshot = await uploadBytes(storageRef, file);
+    const downloadURL = await getDownloadURL(snapshot.ref);
+    return downloadURL;
+  } catch (error) {
+    console.error("Erro ao fazer upload da imagem:", error);
+    return null;
+  }
+};
+
 export const saveLead = async (lead: any) => {
-  const db = getFirebaseDB();
-  if (!db) return null;
-  return await addDoc(collection(db, "leads"), {
-    ...lead,
-    status: 'novo',
-    created_at: new Date().toISOString()
-  });
+  try {
+    const db = getFirebaseDB();
+    if (!db) return null;
+    return await addDoc(collection(db, "leads"), {
+      ...lead,
+      status: 'novo',
+      created_at: new Date().toISOString()
+    });
+  } catch (e) {
+    console.error("Erro ao salvar lead:", e);
+    return null;
+  }
 };
 
 export const fetchLeads = async () => {
-  const db = getFirebaseDB();
-  if (!db) return [];
   try {
+    const db = getFirebaseDB();
+    if (!db) return [];
     const q = query(collection(db, "leads"), orderBy("created_at", "desc"));
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
   } catch (e) {
+    console.error("Erro ao buscar leads:", e);
     return [];
   }
 };
 
 export const updateLeadStatus = async (id: string, status: string) => {
-  const db = getFirebaseDB();
-  if (!db) return;
-  const leadRef = doc(db, "leads", id);
-  await updateDoc(leadRef, { status });
+  try {
+    const db = getFirebaseDB();
+    if (!db) return;
+    await updateDoc(doc(db, "leads", id), { status });
+  } catch (e) {
+    console.error("Erro ao atualizar status:", e);
+  }
 };
 
 export const deleteLead = async (id: string) => {
-  const db = getFirebaseDB();
-  if (!db) return;
-  await deleteDoc(doc(db, "leads", id));
+  try {
+    const db = getFirebaseDB();
+    if (!db) return;
+    await deleteDoc(doc(db, "leads", id));
+  } catch (e) {
+    console.error("Erro ao deletar lead:", e);
+  }
 };
 
-// --- CATEGORIES ---
 export const fetchCategories = async () => {
-  const db = getFirebaseDB();
-  if (!db) return [];
   try {
+    const db = getFirebaseDB();
+    if (!db) return [];
     const querySnapshot = await getDocs(collection(db, "categories"));
     return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
   } catch (e) {
+    console.error("Erro ao buscar categorias:", e);
     return [];
   }
 };
 
-export const saveCategory = async (category: any) => {
-  const db = getFirebaseDB();
-  if (!db) return;
-  const { id, ...data } = category;
-  if (id) {
-    await setDoc(doc(db, "categories", id), data);
-  } else {
-    await addDoc(collection(db, "categories"), data);
-  }
-};
-
-export const deleteCategory = async (id: string) => {
-  const db = getFirebaseDB();
-  if (!db) return;
-  await deleteDoc(doc(db, "categories", id));
-};
-
-// --- SERVICES ---
 export const fetchServices = async () => {
-  const db = getFirebaseDB();
-  if (!db) return [];
   try {
+    const db = getFirebaseDB();
+    if (!db) return [];
     const querySnapshot = await getDocs(collection(db, "services"));
     return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
   } catch (e) {
+    console.error("Erro ao buscar serviços:", e);
     return [];
   }
 };
 
-export const saveService = async (service: any) => {
-  const db = getFirebaseDB();
-  if (!db) return;
-  const { id, ...data } = service;
-  if (id) {
-    await setDoc(doc(db, "services", id), data);
-  } else {
-    await addDoc(collection(db, "services"), data);
-  }
-};
-
-export const deleteService = async (id: string) => {
-  const db = getFirebaseDB();
-  if (!db) return;
-  await deleteDoc(doc(db, "services", id));
-};
-
-// --- TESTIMONIALS ---
 export const fetchTestimonials = async () => {
-  const db = getFirebaseDB();
-  if (!db) return [];
   try {
+    const db = getFirebaseDB();
+    if (!db) return [];
     const querySnapshot = await getDocs(collection(db, "testimonials"));
     return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
   } catch (e) {
+    console.error("Erro ao buscar depoimentos:", e);
     return [];
   }
 };
 
-export const saveTestimonial = async (testimonial: any) => {
-  const db = getFirebaseDB();
-  if (!db) return;
-  await addDoc(collection(db, "testimonials"), testimonial);
-};
-
-export const deleteTestimonial = async (id: string) => {
-  const db = getFirebaseDB();
-  if (!db) return;
-  await deleteDoc(doc(db, "testimonials", id));
-};
-
-// --- SETTINGS & INFO ---
-export const saveBannerSettings = async (url: string) => {
-  const db = getFirebaseDB();
-  if (!db) return null;
-  return await setDoc(doc(db, "settings", "hero"), { hero_image_url: url }, { merge: true });
-};
-
 export const getBannerSettings = async () => {
-  const db = getFirebaseDB();
-  if (!db) return null;
-  const docRef = doc(db, "settings", "hero");
-  const docSnap = await getDoc(docRef);
-  return docSnap.exists() ? docSnap.data() : null;
+  try {
+    const db = getFirebaseDB();
+    if (!db) return null;
+    const docSnap = await getDoc(doc(db, "settings", "hero"));
+    return docSnap.exists() ? docSnap.data() : null;
+  } catch (e) {
+    console.error("Erro ao buscar banner:", e);
+    return null;
+  }
 };
 
 export const saveBusinessInfo = async (info: any) => {
-  const db = getFirebaseDB();
-  if (!db) return null;
-  return await setDoc(doc(db, "settings", "business"), info, { merge: true });
+  try {
+    const db = getFirebaseDB();
+    if (!db) return null;
+    return await setDoc(doc(db, "settings", "business"), info, { merge: true });
+  } catch (e) {
+    console.error("Erro ao salvar info comercial:", e);
+    return null;
+  }
 };
 
 export const getBusinessInfo = async () => {
-  const db = getFirebaseDB();
-  if (!db) return null;
-  const docRef = doc(db, "settings", "business");
-  const docSnap = await getDoc(docRef);
-  return docSnap.exists() ? docSnap.data() : {
-    whatsapp: "(11) 99999-9999",
-    email: "contato@ambiental.com.br",
-    address: "Uberaba, MG",
-    instagram: "@ambiental",
-    status: "online"
-  };
+  try {
+    const db = getFirebaseDB();
+    if (!db) return null;
+    const docSnap = await getDoc(doc(db, "settings", "business"));
+    return docSnap.exists() ? docSnap.data() : null;
+  } catch (e) {
+    console.error("Erro ao buscar info comercial:", e);
+    return null;
+  }
+};
+
+export const checkFirestoreConnection = async (): Promise<boolean> => {
+  try {
+    const db = getFirebaseDB();
+    if (!db) return false;
+    
+    // Tenta uma operação leve de leitura com timeout
+    const checkPromise = getDocs(query(collection(db, 'settings'), limit(1)));
+    const timeoutPromise = new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('Timeout de conexão')), 10000)
+    );
+    
+    await Promise.race([checkPromise, timeoutPromise]);
+    console.log("Conexão com Firestore estabelecida com sucesso.");
+    return true;
+  } catch (e: any) {
+    console.warn("Status do Banco: Offline ou Sem Resposta.", e.message);
+    return false;
+  }
 };

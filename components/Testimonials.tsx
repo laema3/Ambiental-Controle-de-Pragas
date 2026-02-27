@@ -15,6 +15,41 @@ const defaultTestimonials: Testimonial[] = [
     role: "Uberaba, MG",
     content: "A Ambiental resolveu um problema sério de cupins na minha casa. Atendimento muito técnico.",
     rating: 5
+  },
+  {
+    id: 2,
+    name: "Ana Paula Souza",
+    role: "Uberaba, MG",
+    content: "Excelente serviço! A equipe foi muito pontual e resolveu o problema com as formigas de forma definitiva. Recomendo muito!",
+    rating: 5
+  },
+  {
+    id: 3,
+    name: "Carlos Eduardo",
+    role: "Uberaba, MG",
+    content: "Contratei para dedetização preventiva no meu comércio e fiquei muito satisfeito. Profissionais qualificados e preço justo.",
+    rating: 5
+  },
+  {
+    id: 4,
+    name: "Mariana Lima",
+    role: "Uberaba, MG",
+    content: "Tive um problema com escorpiões e a Ambiental foi rápida no atendimento. Me senti muito mais segura após o serviço.",
+    rating: 5
+  },
+  {
+    id: 5,
+    name: "Roberto Almeida",
+    role: "Uberaba, MG",
+    content: "Empresa séria e comprometida. O pós-venda também é ótimo, ligaram para saber se estava tudo certo. Parabéns!",
+    rating: 5
+  },
+  {
+    id: 6,
+    name: "Fernanda Costa",
+    role: "Uberaba, MG",
+    content: "Já havia tentado outras empresas sem sucesso. A Ambiental identificou o foco da infestação e resolveu de vez.",
+    rating: 5
   }
 ];
 
@@ -32,7 +67,7 @@ export const Testimonials: React.FC<TestimonialsProps> = ({ refreshKey }) => {
   }, [refreshKey]);
 
   return (
-    <section className="py-24 bg-slate-50">
+    <section className="py-20 bg-slate-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-16">
             <h2 className="text-brand-green font-black tracking-[0.3em] uppercase text-[10px] mb-4">Experiências Reais</h2>

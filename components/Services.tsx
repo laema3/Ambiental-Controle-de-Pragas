@@ -51,7 +51,7 @@ export const Services: React.FC<ServicesProps> = ({ refreshKey }) => {
   };
 
   return (
-    <section id="services" className="py-32 bg-white relative overflow-hidden">
+    <section id="services" className="py-20 bg-white relative overflow-hidden">
       {/* Background Decor */}
       <div className="absolute top-0 right-0 w-1/3 h-full bg-slate-50 skew-x-[-12deg] translate-x-1/2 -z-10"></div>
 
