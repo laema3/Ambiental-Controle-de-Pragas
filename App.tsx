@@ -112,6 +112,7 @@ function App() {
 
   useEffect(() => {
     if (businessInfo.logoUrl) {
+      // Update Favicon
       let link: HTMLLinkElement | null = document.querySelector("link[rel*='icon']");
       if (!link) {
         link = document.createElement('link');
@@ -119,6 +120,46 @@ function App() {
         document.head.appendChild(link);
       }
       link.href = businessInfo.logoUrl;
+
+      // Update PWA Manifest dynamically
+      const manifest = {
+        name: 'Ambiental Controle de Pragas',
+        short_name: 'Ambiental',
+        description: 'Controle de pragas com tecnologia avançada e respeito ao meio ambiente.',
+        theme_color: '#10B981',
+        background_color: '#ffffff',
+        display: 'standalone',
+        start_url: '/',
+        scope: '/',
+        icons: [
+          {
+            src: businessInfo.logoUrl,
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any maskable'
+          },
+          {
+            src: businessInfo.logoUrl,
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any maskable'
+          }
+        ]
+      };
+
+      const stringManifest = JSON.stringify(manifest);
+      const blob = new Blob([stringManifest], {type: 'application/manifest+json'});
+      const manifestURL = URL.createObjectURL(blob);
+      
+      let manifestLink: HTMLLinkElement | null = document.querySelector("link[rel='manifest']");
+      if (manifestLink) {
+        manifestLink.setAttribute('href', manifestURL);
+      } else {
+         const newLink = document.createElement('link');
+         newLink.rel = 'manifest';
+         newLink.href = manifestURL;
+         document.head.appendChild(newLink);
+      }
     }
   }, [businessInfo.logoUrl]);
 
@@ -212,7 +253,7 @@ function App() {
         initialBusinessInfo={businessInfo}
       />
       
-      <InstallAppPrompt />
+      <InstallAppPrompt logoUrl={businessInfo.logoUrl} />
       <ChatBot />
       <WhatsAppFloat whatsapp={businessInfo.whatsapp} />
     </div>

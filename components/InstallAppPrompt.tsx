@@ -2,7 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { Download, X, Share } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
-export const InstallAppPrompt: React.FC = () => {
+interface InstallAppPromptProps {
+  logoUrl?: string;
+}
+
+export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ logoUrl }) => {
   const [showPrompt, setShowPrompt] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isIOS, setIsIOS] = useState(false);
@@ -81,9 +85,15 @@ export const InstallAppPrompt: React.FC = () => {
             {/* Background decoration */}
             <div className="absolute top-0 right-0 w-20 h-20 bg-brand-green/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
             
-            <div className="bg-brand-green/10 p-3 rounded-xl text-brand-green shrink-0">
-              <Download size={24} />
-            </div>
+            {logoUrl ? (
+              <div className="w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-slate-100 shadow-sm bg-white p-1">
+                <img src={logoUrl} alt="App Icon" className="w-full h-full object-contain" />
+              </div>
+            ) : (
+              <div className="bg-brand-green/10 p-3 rounded-xl text-brand-green shrink-0">
+                <Download size={24} />
+              </div>
+            )}
             
             <div className="flex-1">
               <h3 className="font-black text-slate-900 text-sm uppercase tracking-tight">Instale nosso App</h3>
