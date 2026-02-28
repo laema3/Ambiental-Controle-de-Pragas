@@ -11,6 +11,7 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ logoUrl }) =
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isIOS, setIsIOS] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
+  const [showInstructions, setShowInstructions] = useState(false);
 
   useEffect(() => {
     // Check if already installed
