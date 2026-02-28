@@ -58,10 +58,9 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ logoUrl }) =
         setDeferredPrompt(null);
         setShowPrompt(false);
       }
-    } else if (isIOS) {
-      alert("Para instalar no iPhone/iPad:\n1. Toque no botão Compartilhar (ícone quadrado com seta)\n2. Selecione 'Adicionar à Tela de Início'");
     } else {
-      alert("Para instalar, use a opção 'Adicionar à Tela de Início' no menu do seu navegador.");
+      // Show instructions instead of alert
+      setShowInstructions(true);
     }
   };
 
@@ -81,38 +80,67 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ logoUrl }) =
           exit={{ y: 100, opacity: 0 }}
           className="fixed bottom-4 left-4 right-4 z-50 md:left-auto md:right-4 md:w-96"
         >
-          <div className="bg-white rounded-2xl shadow-2xl p-4 border border-slate-100 flex items-center gap-4 relative overflow-hidden">
+          <div className="bg-white rounded-2xl shadow-2xl p-5 border border-slate-100 relative overflow-hidden">
             {/* Background decoration */}
             <div className="absolute top-0 right-0 w-20 h-20 bg-brand-green/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
             
-            {logoUrl ? (
-              <div className="w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-slate-100 shadow-sm bg-white p-1">
-                <img src={logoUrl} alt="App Icon" className="w-full h-full object-contain" />
+            {!showInstructions ? (
+              <div className="flex items-center gap-4">
+                {logoUrl ? (
+                  <div className="w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-slate-100 shadow-sm bg-white p-1">
+                    <img src={logoUrl} alt="App Icon" className="w-full h-full object-contain" />
+                  </div>
+                ) : (
+                  <div className="bg-brand-green/10 p-3 rounded-xl text-brand-green shrink-0">
+                    <Download size={24} />
+                  </div>
+                )}
+                
+                <div className="flex-1">
+                  <h3 className="font-black text-slate-900 text-sm uppercase tracking-tight">Instale nosso App</h3>
+                  <p className="text-xs text-slate-500 font-medium mt-1">Acesso rápido e offline.</p>
+                </div>
               </div>
             ) : (
-              <div className="bg-brand-green/10 p-3 rounded-xl text-brand-green shrink-0">
-                <Download size={24} />
+              <div className="mb-4">
+                <h3 className="font-black text-slate-900 text-sm uppercase tracking-tight mb-2">Como Instalar:</h3>
+                {isIOS ? (
+                  <ol className="text-xs text-slate-600 space-y-2 list-decimal pl-4">
+                    <li>Toque no botão <strong>Compartilhar</strong> <span className="inline-block bg-slate-100 p-1 rounded"><Share size={10} /></span></li>
+                    <li>Role para baixo e toque em <strong>"Adicionar à Tela de Início"</strong></li>
+                  </ol>
+                ) : (
+                  <ol className="text-xs text-slate-600 space-y-2 list-decimal pl-4">
+                    <li>Toque no menu do navegador (3 pontinhos)</li>
+                    <li>Selecione <strong>"Adicionar à Tela de Início"</strong> ou <strong>"Instalar Aplicativo"</strong></li>
+                  </ol>
+                )}
               </div>
             )}
-            
-            <div className="flex-1">
-              <h3 className="font-black text-slate-900 text-sm uppercase tracking-tight">Instale nosso App</h3>
-              <p className="text-xs text-slate-500 font-medium mt-1">Acesso rápido e offline aos nossos serviços.</p>
-            </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 mt-4 justify-end">
                 <button 
-                onClick={handleInstallClick}
-                className="bg-brand-green text-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-brand-dark transition-colors shadow-lg shadow-brand-green/20"
+                  onClick={handleDismiss}
+                  className="px-4 py-2 text-slate-400 hover:text-slate-600 text-xs font-bold uppercase tracking-widest transition-colors"
                 >
-                Instalar
+                  Agora não
                 </button>
-                <button 
-                onClick={handleDismiss}
-                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
-                >
-                <X size={16} />
-                </button>
+                {!showInstructions && (
+                  <button 
+                    onClick={handleInstallClick}
+                    className="bg-brand-green text-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-brand-dark transition-colors shadow-lg shadow-brand-green/20"
+                  >
+                    Instalar
+                  </button>
+                )}
+                {showInstructions && (
+                  <button 
+                    onClick={handleDismiss}
+                    className="bg-slate-100 text-slate-600 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-slate-200 transition-colors"
+                  >
+                    Entendi
+                  </button>
+                )}
             </div>
           </div>
         </motion.div>
