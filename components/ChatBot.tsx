@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { MessageCircle, X, Send, Bot, Loader2 } from 'lucide-react';
-import { sendMessageToGemini } from '../services/geminiService';
+import { sendMessageToGemini, setManualApiKey } from '../services/geminiService';
 import { ChatMessage } from '../types';
 
 export const ChatBot: React.FC = () => {
@@ -14,6 +14,8 @@ export const ChatBot: React.FC = () => {
   ]);
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [showApiKeyInput, setShowApiKeyInput] = useState(false);
+  const [apiKeyInput, setApiKeyInput] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const toggleChat = () => setIsOpen(!isOpen);
@@ -27,6 +29,21 @@ export const ChatBot: React.FC = () => {
       scrollToBottom();
     }
   }, [messages, isOpen]);
+
+  const handleSaveApiKey = () => {
+    if (apiKeyInput.trim()) {
+      setManualApiKey(apiKeyInput.trim());
+      setShowApiKeyInput(false);
+      // Remove a mensagem de erro anterior se houver
+      setMessages(prev => prev.filter(m => !m.text.includes("Chave de API não configurada")));
+      // Adiciona mensagem de sucesso
+      setMessages(prev => [...prev, {
+        id: Date.now().toString(),
+        role: 'model',
+        text: 'Chave de API salva! Tente enviar sua mensagem novamente.'
+      }]);
+    }
+  };
 
   const handleSend = async () => {
     if (!inputText.trim() || isLoading) return;
@@ -49,6 +66,10 @@ export const ChatBot: React.FC = () => {
       }));
 
       const responseText = await sendMessageToGemini(userMsg.text, history);
+
+      if (responseText.includes("Chave de API não configurada")) {
+        setShowApiKeyInput(true);
+      }
 
       const botMsg: ChatMessage = {
         id: (Date.now() + 1).toString(),
@@ -140,6 +161,34 @@ export const ChatBot: React.FC = () => {
               </div>
             </div>
           )}
+          
+          {showApiKeyInput && (
+            <div className="flex justify-center p-2 animate-fade-in">
+               <div className="bg-red-50 border border-red-200 p-3 rounded-lg w-full max-w-[90%]">
+                 <p className="text-xs text-red-700 mb-2 font-semibold">Configuração Necessária</p>
+                 <p className="text-[10px] text-red-600 mb-2">A chave de API do sistema não foi detectada. Insira sua chave Gemini API abaixo:</p>
+                 <div className="flex gap-2">
+                   <input 
+                     type="password" 
+                     value={apiKeyInput}
+                     onChange={(e) => setApiKeyInput(e.target.value)}
+                     placeholder="Cole sua API Key aqui..."
+                     className="flex-1 text-xs p-1.5 border border-red-200 rounded focus:outline-none focus:border-red-400"
+                   />
+                   <button 
+                     onClick={handleSaveApiKey}
+                     className="bg-red-600 text-white text-xs px-3 py-1.5 rounded hover:bg-red-700 transition-colors"
+                   >
+                     Salvar
+                   </button>
+                 </div>
+                 <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" className="text-[10px] text-red-500 underline mt-2 block text-center">
+                   Obter chave gratuita no Google AI Studio
+                 </a>
+               </div>
+            </div>
+          )}
+          
           <div ref={messagesEndRef} />
         </div>
 

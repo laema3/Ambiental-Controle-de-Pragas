@@ -6,8 +6,14 @@ let aiInstance: GoogleGenAI | null = null;
 const getAI = () => {
   if (aiInstance) return aiInstance;
   
+  // 1. Tenta do LocalStorage (definido pelo usuário)
+  const localKey = typeof window !== 'undefined' ? localStorage.getItem('gemini_api_key') : null;
+
+  // 2. Tenta das variáveis de ambiente
   // @ts-ignore
-  const apiKey = (typeof __API_KEY__ !== 'undefined' ? __API_KEY__ : '') || process.env.API_KEY || process.env.GEMINI_API_KEY;
+  const envKey = (typeof __API_KEY__ !== 'undefined' ? __API_KEY__ : '') || process.env.API_KEY || process.env.GEMINI_API_KEY;
+  
+  const apiKey = localKey || envKey;
   
   if (!apiKey) {
     console.warn("Gemini API Key not found. Chatbot will not work.");
@@ -16,6 +22,13 @@ const getAI = () => {
   
   aiInstance = new GoogleGenAI({ apiKey });
   return aiInstance;
+};
+
+export const setManualApiKey = (key: string) => {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('gemini_api_key', key);
+    aiInstance = null; // Força recriação da instância
+  }
 };
 
 export const sendMessageToGemini = async (
