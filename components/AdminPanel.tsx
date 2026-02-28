@@ -82,7 +82,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     regionsTitle: '',
     regionsDescription: '',
     regionsImageUrl: '',
-    citiesList: ''
+    citiesList: '',
+    googleAnalyticsId: '',
+    googleTagManagerId: '',
+    facebookPixelId: ''
   });
 
   useEffect(() => {
@@ -920,6 +923,39 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               onChange={e => setBusinessInfo({...businessInfo, citiesList: e.target.value})} 
                               placeholder="Ex: Uberaba, Uberlândia, Araxá, Sacramento..."
                             />
+                          </div>
+                        </div>
+
+                        <div className="space-y-4 md:col-span-2 pt-6 border-t border-slate-50">
+                          <h3 className="text-lg font-black text-brand-blue uppercase tracking-tighter mb-2">Rastreamento e Marketing</h3>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="space-y-4">
+                              <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Google Analytics (ID G-XXXX)</label>
+                              <input 
+                                className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                                value={businessInfo.googleAnalyticsId || ''} 
+                                onChange={e => setBusinessInfo({...businessInfo, googleAnalyticsId: e.target.value})} 
+                                placeholder="G-XXXXXXXXXX"
+                              />
+                            </div>
+                            <div className="space-y-4">
+                              <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Google Tag Manager (ID GTM-XXXX)</label>
+                              <input 
+                                className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                                value={businessInfo.googleTagManagerId || ''} 
+                                onChange={e => setBusinessInfo({...businessInfo, googleTagManagerId: e.target.value})} 
+                                placeholder="GTM-XXXXXXX"
+                              />
+                            </div>
+                            <div className="space-y-4 md:col-span-2">
+                              <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Facebook/Instagram Pixel (ID)</label>
+                              <input 
+                                className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                                value={businessInfo.facebookPixelId || ''} 
+                                onChange={e => setBusinessInfo({...businessInfo, facebookPixelId: e.target.value})} 
+                                placeholder="XXXXXXXXXXXXXXX"
+                              />
+                            </div>
                           </div>
                         </div>
                       </div>
