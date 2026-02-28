@@ -2,10 +2,13 @@ import { GoogleGenAI } from "@google/genai";
 
 let aiInstance: GoogleGenAI | null = null;
 
+// @ts-ignore
 const getAI = () => {
   if (aiInstance) return aiInstance;
   
-  const apiKey = process.env.API_KEY;
+  // @ts-ignore
+  const apiKey = (typeof __API_KEY__ !== 'undefined' ? __API_KEY__ : '') || process.env.API_KEY || process.env.GEMINI_API_KEY;
+  
   if (!apiKey) {
     console.warn("Gemini API Key not found. Chatbot will not work.");
     return null;

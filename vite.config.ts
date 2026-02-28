@@ -15,10 +15,6 @@ export default defineConfig(({ mode }) => {
         VitePWA({
           registerType: 'autoUpdate',
           injectRegister: null, // We are registering manually in index.tsx
-          devOptions: {
-            enabled: true,
-            type: 'module',
-          },
           includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
           manifest: {
             name: 'Ambiental Controle de Pragas',
@@ -27,8 +23,6 @@ export default defineConfig(({ mode }) => {
             theme_color: '#10B981',
             background_color: '#ffffff',
             display: 'standalone',
-            start_url: '/',
-            scope: '/',
             icons: [
               {
                 src: 'https://images.unsplash.com/photo-1558449028-b53a39d100fc?q=80&w=192&auto=format&fit=crop', // Placeholder icon
@@ -45,8 +39,9 @@ export default defineConfig(({ mode }) => {
         })
       ],
       define: {
-        'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY)
+        'process.env.API_KEY': JSON.stringify(process.env.API_KEY || process.env.GEMINI_API_KEY || env.API_KEY || env.GEMINI_API_KEY),
+        'process.env.GEMINI_API_KEY': JSON.stringify(process.env.API_KEY || process.env.GEMINI_API_KEY || env.API_KEY || env.GEMINI_API_KEY),
+        '__API_KEY__': JSON.stringify(process.env.API_KEY || process.env.GEMINI_API_KEY || env.API_KEY || env.GEMINI_API_KEY || '')
       },
       resolve: {
         alias: {

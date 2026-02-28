@@ -291,10 +291,13 @@ export const checkFirestoreConnection = async (): Promise<boolean> => {
     const db = getFirebaseDB();
     if (!db) return false;
     
-    // Tenta uma operação leve de leitura com timeout
-    const checkPromise = getDocs(query(collection(db, 'settings'), limit(1)));
+    // Tenta buscar um documento específico (mesmo que não exista, a conexão é testada)
+    // Usar getDoc é mais rápido e menos restritivo que getDocs(collection)
+    const docRef = doc(db, "settings", "business");
+    
+    const checkPromise = getDoc(docRef);
     const timeoutPromise = new Promise((_, reject) => 
-      setTimeout(() => reject(new Error('Timeout de conexão')), 10000)
+      setTimeout(() => reject(new Error('Timeout de conexão')), 5000)
     );
     
     await Promise.race([checkPromise, timeoutPromise]);

@@ -10,7 +10,6 @@ import { ContactForm } from './components/ContactForm';
 import { Footer } from './components/Footer';
 import { ChatBot } from './components/ChatBot';
 import { WhatsAppFloat } from './components/WhatsAppFloat';
-import { InstallAppPrompt } from './components/InstallAppPrompt';
 import { Settings, Rat } from 'lucide-react';
 import { AdminPanel } from './components/AdminPanel';
 import { getBannerSettings, isFirebaseConfigured, getBusinessInfo } from './services/firebase';
@@ -47,21 +46,6 @@ function App() {
     googleTagManagerId: "",
     facebookPixelId: ""
   });
-
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-
-  useEffect(() => {
-    const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    };
-  }, []);
 
   // Google Analytics & GTM Injection
   useEffect(() => {
@@ -228,7 +212,6 @@ function App() {
         initialBusinessInfo={businessInfo}
       />
       
-      <InstallAppPrompt logoUrl={businessInfo.logoUrl} deferredPrompt={deferredPrompt} />
       <ChatBot />
       <WhatsAppFloat whatsapp={businessInfo.whatsapp} />
     </div>
