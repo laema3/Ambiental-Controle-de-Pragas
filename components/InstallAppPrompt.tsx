@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Download, X, Share } from 'lucide-react';
+import { Download, X, Share, AlertTriangle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface InstallAppPromptProps {
   logoUrl?: string;
+  deferredPrompt: any;
 }
 
-export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ logoUrl }) => {
+export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ logoUrl, deferredPrompt }) => {
   const [showPrompt, setShowPrompt] = useState(false);
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isIOS, setIsIOS] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
   const [showInstructions, setShowInstructions] = useState(false);
@@ -25,14 +25,6 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ logoUrl }) =
     const isIosDevice = /iphone|ipad|ipod/.test(userAgent);
     setIsIOS(isIosDevice);
 
-    // Listen for install prompt
-    const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-
     // Scroll listener
     const handleScroll = () => {
       if (window.scrollY > 200 && !isStandaloneMode) {
@@ -46,7 +38,6 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ logoUrl }) =
     window.addEventListener('scroll', handleScroll);
 
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('scroll', handleScroll);
     };
   }, []);
@@ -56,7 +47,6 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ logoUrl }) =
       deferredPrompt.prompt();
       const { outcome } = await deferredPrompt.userChoice;
       if (outcome === 'accepted') {
-        setDeferredPrompt(null);
         setShowPrompt(false);
       }
     } else {
@@ -104,28 +94,41 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ logoUrl }) =
               </div>
             ) : (
               <div className="mb-4">
-                <h3 className="font-black text-slate-900 text-sm uppercase tracking-tight mb-2">Como Instalar:</h3>
+                <div className="flex items-center gap-2 mb-3 text-amber-600 bg-amber-50 p-2 rounded-lg border border-amber-100">
+                   <AlertTriangle size={16} className="shrink-0" />
+                   <span className="text-xs font-bold leading-tight">Instalação Manual Necessária</span>
+                </div>
+                
+                <p className="text-xs text-slate-500 mb-3 leading-relaxed">
+                  Seu navegador não permitiu a instalação automática. Siga os passos abaixo:
+                </p>
+
                 {isIOS ? (
                   <ol className="text-xs text-slate-600 space-y-2 list-decimal pl-4">
-                    <li>Toque no botão <strong>Compartilhar</strong> <span className="inline-block bg-slate-100 p-1 rounded"><Share size={10} /></span></li>
+                    <li>Toque no botão <strong>Compartilhar</strong> <span className="inline-flex align-middle bg-slate-100 p-1 rounded"><Share size={10} /></span></li>
                     <li>Role para baixo e toque em <strong>"Adicionar à Tela de Início"</strong></li>
+                    <li>Confirme clicando em <strong>Adicionar</strong>.</li>
                   </ol>
                 ) : (
                   <ol className="text-xs text-slate-600 space-y-2 list-decimal pl-4">
                     <li>Toque no menu do navegador (3 pontinhos)</li>
-                    <li>Selecione <strong>"Adicionar à Tela de Início"</strong> ou <strong>"Instalar Aplicativo"</strong></li>
+                    <li>Procure por <strong>"Instalar aplicativo"</strong> ou <strong>"Adicionar à tela inicial"</strong></li>
+                    <li>Confirme a instalação na janela que abrir.</li>
                   </ol>
                 )}
               </div>
             )}
 
             <div className="flex items-center gap-2 mt-4 justify-end">
-                <button 
-                  onClick={handleDismiss}
-                  className="px-4 py-2 text-slate-400 hover:text-slate-600 text-xs font-bold uppercase tracking-widest transition-colors"
-                >
-                  Agora não
-                </button>
+                {!showInstructions && (
+                  <button 
+                    onClick={handleDismiss}
+                    className="px-4 py-2 text-slate-400 hover:text-slate-600 text-xs font-bold uppercase tracking-widest transition-colors"
+                  >
+                    Agora não
+                  </button>
+                )}
+                
                 {!showInstructions && (
                   <button 
                     onClick={handleInstallClick}
@@ -134,12 +137,13 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ logoUrl }) =
                     Instalar
                   </button>
                 )}
+                
                 {showInstructions && (
                   <button 
                     onClick={handleDismiss}
-                    className="bg-slate-100 text-slate-600 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-slate-200 transition-colors"
+                    className="bg-slate-100 text-slate-600 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-slate-200 transition-colors w-full"
                   >
-                    Entendi
+                    Fechar (Instalação Manual)
                   </button>
                 )}
             </div>

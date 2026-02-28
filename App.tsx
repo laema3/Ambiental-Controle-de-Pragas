@@ -48,6 +48,21 @@ function App() {
     facebookPixelId: ""
   });
 
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    };
+  }, []);
+
   // Google Analytics & GTM Injection
   useEffect(() => {
     if (businessInfo.googleAnalyticsId) {
@@ -253,7 +268,7 @@ function App() {
         initialBusinessInfo={businessInfo}
       />
       
-      <InstallAppPrompt logoUrl={businessInfo.logoUrl} />
+      <InstallAppPrompt logoUrl={businessInfo.logoUrl} deferredPrompt={deferredPrompt} />
       <ChatBot />
       <WhatsAppFloat whatsapp={businessInfo.whatsapp} />
     </div>
