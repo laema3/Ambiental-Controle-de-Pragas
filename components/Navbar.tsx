@@ -56,6 +56,14 @@ export const Navbar: React.FC<NavbarProps> = ({ businessInfo, logoUrl }) => {
     }
   };
 
+  const handleWhatsAppClick = () => {
+    if (typeof window !== 'undefined' && window.gtag) {
+      window.gtag('event', 'conversion', {
+        'send_to': 'AW-16724515243/mlpgCNuHqN0ZEKuz76Y-'
+      });
+    }
+  };
+
   return (
     <nav 
       className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 border-b border-white/10 bg-brand-blue shadow-2xl ${
@@ -101,6 +109,7 @@ export const Navbar: React.FC<NavbarProps> = ({ businessInfo, logoUrl }) => {
               href={`https://wa.me/55${businessInfo.whatsapp.replace(/\D/g, '')}`}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={handleWhatsAppClick}
               className={`flex items-center gap-3 px-6 py-3.5 rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all transform hover:scale-105 shadow-xl ${isOnline ? 'bg-brand-green hover:bg-brand-dark text-white' : 'bg-gray-700 text-gray-400 pointer-events-none'}`}
             >
               <Phone size={16} className={isOnline ? 'animate-bounce' : ''} />
@@ -135,6 +144,7 @@ export const Navbar: React.FC<NavbarProps> = ({ businessInfo, logoUrl }) => {
           <div className="mt-auto">
              <a 
                 href={`https://wa.me/55${businessInfo.whatsapp.replace(/\D/g, '')}`}
+                onClick={handleWhatsAppClick}
                 className="flex items-center justify-center gap-4 w-full py-7 bg-brand-green text-white rounded-[2rem] font-black uppercase tracking-widest text-[10px] shadow-2xl"
               >
                 <Phone size={20} /> Falar com Especialista

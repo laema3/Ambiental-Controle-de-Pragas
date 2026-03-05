@@ -21,3 +21,10 @@ export interface ChatMessage {
   text: string;
   isError?: boolean;
 }
+
+declare global {
+  interface Window {
+    dataLayer: any[];
+    gtag: (...args: any[]) => void;
+  }
+}

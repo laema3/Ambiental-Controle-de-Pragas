@@ -99,6 +99,7 @@ export const Services: React.FC<ServicesProps> = ({ refreshKey }) => {
               filteredServices.map((service) => (
                 <div 
                   key={service.id} 
+                  id={service.title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, '-').replace(/[^\w-]/g, '')}
                   className="group bg-white rounded-[2.5rem] p-10 hover:bg-brand-blue transition-all duration-500 border border-gray-100 hover:border-brand-blue hover:shadow-2xl relative overflow-hidden flex flex-col h-full animate-fade-in"
                 >
                   {/* Decorative number or subtle label */}

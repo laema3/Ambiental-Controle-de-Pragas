@@ -8,7 +8,6 @@ import { Regions } from './components/Regions';
 import { Testimonials } from './components/Testimonials';
 import { ContactForm } from './components/ContactForm';
 import { Footer } from './components/Footer';
-import { ChatBot } from './components/ChatBot';
 import { WhatsAppFloat } from './components/WhatsAppFloat';
 import { Settings, Rat } from 'lucide-react';
 import { AdminPanel } from './components/AdminPanel';
@@ -212,7 +211,6 @@ function App() {
         initialBusinessInfo={businessInfo}
       />
       
-      <ChatBot />
       <WhatsAppFloat whatsapp={businessInfo.whatsapp} />
     </div>
   );
