@@ -14,8 +14,12 @@ import {
   uploadImage,
   checkFirestoreConnection,
   checkAdminAuth,
-  updateAdminPassword
+  updateAdminPassword,
+  signInWithGoogle,
+  logout,
+  onAuthChange
 } from '../services/firebase';
+import { User as FirebaseUser } from 'firebase/auth';
 
 interface AdminPanelProps {
   isOpen: boolean;
@@ -36,10 +40,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   currentHeroImage,
   onUpdateHeroImage
 }) => {
-  // Autenticação com persistência simples
+  // Autenticação com persistência simples e Firebase Auth
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     return localStorage.getItem('admin_session') === 'active';
   });
+  const [user, setUser] = useState<FirebaseUser | null>(null);
   
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [username, setUsername] = useState('');
@@ -93,6 +98,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       setBusinessInfo(prev => ({ ...prev, ...initialBusinessInfo }));
     }
   }, [initialBusinessInfo]);
+
+  useEffect(() => {
+    const unsubscribe = onAuthChange((firebaseUser) => {
+      setUser(firebaseUser);
+      if (firebaseUser) {
+        // Se o usuário logado com Google for o admin autorizado
+        const authorizedEmails = ['camillasites@gmail.com'];
+        if (authorizedEmails.includes(firebaseUser.email || '')) {
+          setIsAuthenticated(true);
+          localStorage.setItem('admin_session', 'active');
+        }
+      }
+    });
+    return () => unsubscribe();
+  }, []);
 
   useEffect(() => {
     if (isOpen && isAuthenticated) {
@@ -162,7 +182,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
   };
 
-  const handleLogout = () => {
+  const handleGoogleLogin = async () => {
+    setLoading(true);
+    setAuthError('');
+    try {
+      const firebaseUser = await signInWithGoogle();
+      if (firebaseUser) {
+        const authorizedEmails = ['camillasites@gmail.com'];
+        if (authorizedEmails.includes(firebaseUser.email || '')) {
+          setIsAuthenticated(true);
+          localStorage.setItem('admin_session', 'active');
+        } else {
+          setAuthError('Este e-mail Google não tem permissão de acesso.');
+          await logout();
+        }
+      }
+    } catch (error: any) {
+      setAuthError(error.message || 'Erro ao entrar com Google.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await logout();
     setIsAuthenticated(false);
     localStorage.removeItem('admin_session');
     setUsername('');
@@ -376,6 +419,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 >
                   {loading ? <Loader2 size={18} className="animate-spin" /> : 'Entrar no Sistema'}
                 </button>
+
+                <div className="relative flex items-center justify-center py-4">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-slate-100"></div>
+                  </div>
+                  <span className="relative px-4 bg-white text-[9px] font-black text-slate-400 uppercase tracking-widest">Ou</span>
+                </div>
+
+                <button 
+                  type="button"
+                  onClick={handleGoogleLogin}
+                  disabled={loading}
+                  className="w-full py-5 bg-white border border-slate-200 text-slate-700 font-black rounded-2xl uppercase tracking-widest text-[11px] hover:bg-slate-50 transition-all shadow-sm flex items-center justify-center gap-3 disabled:opacity-70"
+                >
+                  <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-5 h-5" />
+                  Entrar com Google
+                </button>
               </form>
               
               <button 
@@ -419,10 +479,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
               <div className="mt-10 pt-8 border-t border-white/5 space-y-4">
                 <div className="flex items-center gap-3 px-4">
-                  <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-[10px] font-bold">AD</div>
+                  {user ? (
+                    <img src={user.photoURL || ''} alt="Avatar" className="w-8 h-8 rounded-full border border-brand-green/30" />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-[10px] font-bold">AD</div>
+                  )}
                   <div className="overflow-hidden">
-                    <p className="text-[10px] font-black uppercase tracking-widest truncate">Administrador</p>
-                    <p className="text-[9px] text-slate-500 font-bold uppercase truncate">admin@ambiental.com</p>
+                    <p className="text-[10px] font-black uppercase tracking-widest truncate">{user ? user.displayName : 'Administrador'}</p>
+                    <p className="text-[9px] text-slate-500 font-bold uppercase truncate">{user ? user.email : 'admin@ambiental.com'}</p>
                   </div>
                 </div>
                 <button 
@@ -515,6 +579,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             <tr>
                               <th className="px-10 py-6 text-[10px] font-black uppercase text-slate-400 tracking-widest">Cliente</th>
                               <th className="px-10 py-6 text-[10px] font-black uppercase text-slate-400 tracking-widest">Problema</th>
+                              <th className="px-10 py-6 text-[10px] font-black uppercase text-slate-400 tracking-widest">Data</th>
                               <th className="px-10 py-6 text-[10px] font-black uppercase text-slate-400 tracking-widest text-right">Ações</th>
                             </tr>
                           </thead>
@@ -532,6 +597,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                     {l.praga || 'Não especificado'}
                                   </span>
                                   {l.detalhes && <p className="text-xs text-slate-400 mt-2 line-clamp-1">{l.detalhes}</p>}
+                                </td>
+                                <td className="px-10 py-6">
+                                  <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                                    {l.created_at ? new Intl.DateTimeFormat('pt-BR', {
+                                      day: '2-digit',
+                                      month: '2-digit',
+                                      year: 'numeric',
+                                      hour: '2-digit',
+                                      minute: '2-digit'
+                                    }).format(new Date(l.created_at)) : '---'}
+                                  </span>
                                 </td>
                                 <td className="px-10 py-6 text-right">
                                   <button 

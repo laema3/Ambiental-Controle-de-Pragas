@@ -23,6 +23,15 @@ import {
   getDownloadURL,
   FirebaseStorage
 } from "firebase/storage";
+import { 
+  getAuth, 
+  signInWithPopup, 
+  GoogleAuthProvider, 
+  onAuthStateChanged, 
+  signOut,
+  Auth,
+  User
+} from "firebase/auth";
 
 const FIXED_CONFIG = {
   apiKey: "AIzaSyDr-ahAvLvasFVb2bnvpBlMDtFkzcCLanY",           
@@ -37,34 +46,40 @@ const FIXED_CONFIG = {
 let appInstance: FirebaseApp | null = null;
 let dbInstance: Firestore | null = null;
 let storageInstance: FirebaseStorage | null = null;
+let authInstance: Auth | null = null;
 
 export const isFirebaseConfigured = () => {
   return !!FIXED_CONFIG.apiKey && !!FIXED_CONFIG.projectId;
+};
+
+export const getFirebaseApp = (): FirebaseApp => {
+  if (!appInstance) {
+    const apps = getApps();
+    if (apps.length === 0) {
+      appInstance = initializeApp(FIXED_CONFIG);
+    } else {
+      appInstance = getApp();
+    }
+  }
+  return appInstance;
 };
 
 export const getFirebaseDB = (): Firestore | null => {
   if (dbInstance) return dbInstance;
 
   try {
-    if (!appInstance) {
-      const apps = getApps();
-      if (apps.length === 0) {
-        appInstance = initializeApp(FIXED_CONFIG);
-      } else {
-        appInstance = getApp();
-      }
-    }
+    const app = getFirebaseApp();
     
     // Garantir que o Firestore seja inicializado com a instância correta do App
     if (!dbInstance) {
       try {
-        dbInstance = initializeFirestore(appInstance, {
+        dbInstance = initializeFirestore(app, {
           experimentalForceLongPolling: true,
         });
       } catch (e: any) {
         // Se já foi inicializado (ex: hot reload), pega a instância existente
         if (e.code === 'failed-precondition' || e.message.includes('already been called')) {
-           dbInstance = getFirestore(appInstance);
+           dbInstance = getFirestore(app);
         } else {
            throw e;
         }
@@ -81,23 +96,55 @@ export const getFirebaseStorage = (): FirebaseStorage | null => {
   if (storageInstance) return storageInstance;
 
   try {
-    if (!appInstance) {
-      const apps = getApps();
-      if (apps.length === 0) {
-        appInstance = initializeApp(FIXED_CONFIG);
-      } else {
-        appInstance = getApp();
-      }
-    }
+    const app = getFirebaseApp();
     
     if (!storageInstance) {
-      storageInstance = getStorage(appInstance);
+      storageInstance = getStorage(app);
     }
     return storageInstance;
   } catch (error) {
     console.error("Erro Crítico ao inicializar Storage:", error);
     return null;
   }
+};
+
+export const getFirebaseAuth = (): Auth => {
+  if (!authInstance) {
+    const app = getFirebaseApp();
+    authInstance = getAuth(app);
+  }
+  return authInstance;
+};
+
+export const signInWithGoogle = async (): Promise<User | null> => {
+  try {
+    const auth = getFirebaseAuth();
+    const provider = new GoogleAuthProvider();
+    const result = await signInWithPopup(auth, provider);
+    return result.user;
+  } catch (error: any) {
+    if (error.code === 'auth/unauthorized-domain') {
+      console.error("Erro: Domínio não autorizado no Firebase. Adicione os domínios do AI Studio no Console do Firebase (Autenticação > Configurações > Domínios autorizados).");
+      // Lança o erro para que o AdminPanel possa mostrar uma mensagem amigável
+      throw new Error("Domínio não autorizado. Adicione os domínios do AI Studio no Console do Firebase.");
+    }
+    console.error("Erro ao fazer login com Google:", error);
+    throw error;
+  }
+};
+
+export const logout = async () => {
+  try {
+    const auth = getFirebaseAuth();
+    await signOut(auth);
+  } catch (error) {
+    console.error("Erro ao fazer logout:", error);
+  }
+};
+
+export const onAuthChange = (callback: (user: User | null) => void) => {
+  const auth = getFirebaseAuth();
+  return onAuthStateChanged(auth, callback);
 };
 
 // --- FUNÇÕES DE DADOS ---

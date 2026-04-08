@@ -29,6 +29,21 @@ export const ContactForm: React.FC<ContactFormProps> = ({ businessInfo }) => {
     try {
       if (isFirebaseConfigured()) {
         await saveLead(formData);
+        
+        // Notificação via WhatsApp para o número solicitado
+        const ownerPhone = '34988551726';
+        const message = encodeURIComponent(
+          `🔔 *Novo Orçamento Recebido!*\n\n` +
+          `👤 *Nome:* ${formData.nome}\n` +
+          `📞 *Telefone:* ${formData.telefone}\n` +
+          `🪳 *Praga:* ${formData.praga}\n` +
+          `📝 *Detalhes:* ${formData.detalhes || 'Nenhum'}`
+        );
+        
+        // Abre o WhatsApp com a mensagem pronta para o cliente enviar ao dono
+        // Isso garante que o dono receba a notificação imediatamente no celular
+        window.open(`https://wa.me/55${ownerPhone}?text=${message}`, '_blank');
+        
         setIsSubmitted(true);
       } else {
         alert("Configuração de banco de dados pendente. Por favor, contate o administrador.");
