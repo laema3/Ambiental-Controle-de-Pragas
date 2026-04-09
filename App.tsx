@@ -21,7 +21,7 @@ function App() {
   const [refreshKey, setRefreshKey] = useState(0); 
   const [isLoadingScreen, setIsLoadingScreen] = useState(true);
   const [businessInfo, setBusinessInfo] = useState({
-    whatsapp: "34-3321-5329",
+    whatsapp: "34 98855-1726",
     fixedPhone: "34-3321-5329",
     email: "contato@ambiental.com.br",
     address: "Rua Ibiá, 159 - Fabrício, Uberaba (MG)",

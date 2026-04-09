@@ -30,7 +30,7 @@ export const ContactForm: React.FC<ContactFormProps> = ({ businessInfo }) => {
       if (isFirebaseConfigured()) {
         await saveLead(formData);
         
-        // Notificação via WhatsApp para o número solicitado
+        // Notificação via WhatsApp para o número solicitado (34 98855-1726)
         const ownerPhone = '34988551726';
         const message = encodeURIComponent(
           `🔔 *Novo Orçamento Recebido!*\n\n` +
@@ -40,9 +40,15 @@ export const ContactForm: React.FC<ContactFormProps> = ({ businessInfo }) => {
           `📝 *Detalhes:* ${formData.detalhes || 'Nenhum'}`
         );
         
-        // Abre o WhatsApp com a mensagem pronta para o cliente enviar ao dono
-        // Isso garante que o dono receba a notificação imediatamente no celular
-        window.open(`https://wa.me/55${ownerPhone}?text=${message}`, '_blank');
+        // Usa api.whatsapp.com que é mais compatível em alguns navegadores
+        // O número deve ter o código do país (55) e nenhum espaço ou traço
+        const whatsappUrl = `https://api.whatsapp.com/send?phone=55${ownerPhone}&text=${message}`;
+        
+        // Tenta abrir em nova aba, se falhar (bloqueador de popup), abre na mesma
+        const newWindow = window.open(whatsappUrl, '_blank');
+        if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
+          window.location.href = whatsappUrl;
+        }
         
         setIsSubmitted(true);
       } else {
