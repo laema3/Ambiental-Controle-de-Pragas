@@ -333,6 +333,18 @@ export const updateAdminPassword = async (newPassword: string) => {
   }
 };
 
+export const resetAdminCredentials = async () => {
+  try {
+    const db = getFirebaseDB();
+    if (!db) return false;
+    await setDoc(doc(db, "settings", "auth"), { username: 'admin', password: 'admin' });
+    return true;
+  } catch (e) {
+    console.error("Erro ao resetar credenciais:", e);
+    return false;
+  }
+};
+
 export const checkFirestoreConnection = async (): Promise<boolean> => {
   try {
     const db = getFirebaseDB();

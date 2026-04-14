@@ -41,13 +41,35 @@ function App() {
     regionsDescription: "",
     regionsImageUrl: "",
     citiesList: "",
+    googleAdsId: "AW-16724515243",
     googleAnalyticsId: "",
     googleTagManagerId: "",
     facebookPixelId: ""
   });
 
-  // Google Analytics & GTM Injection
+  // Google Analytics, GTM & Google Ads Injection
   useEffect(() => {
+    if (businessInfo.googleAdsId) {
+      const scriptId = 'google-ads-script';
+      if (!document.getElementById(scriptId)) {
+        const script = document.createElement('script');
+        script.id = scriptId;
+        script.async = true;
+        script.src = `https://www.googletagmanager.com/gtag/js?id=${businessInfo.googleAdsId}`;
+        document.head.appendChild(script);
+
+        const inlineScript = document.createElement('script');
+        inlineScript.id = 'google-ads-inline-script';
+        inlineScript.innerHTML = `
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', '${businessInfo.googleAdsId}');
+        `;
+        document.head.appendChild(inlineScript);
+      }
+    }
+
     if (businessInfo.googleAnalyticsId) {
       const scriptId = 'ga-script';
       if (!document.getElementById(scriptId)) {
@@ -82,7 +104,7 @@ function App() {
         document.head.appendChild(script);
       }
     }
-  }, [businessInfo.googleAnalyticsId, businessInfo.googleTagManagerId]);
+  }, [businessInfo.googleAnalyticsId, businessInfo.googleTagManagerId, businessInfo.googleAdsId]);
 
   // Facebook Pixel Injection
   useEffect(() => {

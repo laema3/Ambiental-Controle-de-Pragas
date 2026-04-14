@@ -88,6 +88,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     regionsDescription: '',
     regionsImageUrl: '',
     citiesList: '',
+    googleAdsId: '',
     googleAnalyticsId: '',
     googleTagManagerId: '',
     facebookPixelId: ''
@@ -1005,6 +1006,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         <div className="space-y-4 md:col-span-2 pt-6 border-t border-slate-50">
                           <h3 className="text-lg font-black text-brand-blue uppercase tracking-tighter mb-2">Rastreamento e Marketing</h3>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="space-y-4">
+                              <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Google Ads (ID AW-XXXX)</label>
+                              <input 
+                                className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                                value={businessInfo.googleAdsId || ''} 
+                                onChange={e => setBusinessInfo({...businessInfo, googleAdsId: e.target.value})} 
+                                placeholder="AW-XXXXXXXXXXX"
+                              />
+                            </div>
                             <div className="space-y-4">
                               <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Google Analytics (ID G-XXXX)</label>
                               <input 
