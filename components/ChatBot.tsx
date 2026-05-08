@@ -1,219 +1,206 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { MessageCircle, X, Send, Bot, Loader2 } from 'lucide-react';
-import { sendMessageToGemini, setManualApiKey } from '../services/geminiService';
-import { ChatMessage } from '../types';
+
+import React, { useState, useEffect, useRef } from 'react';
+import { MessageSquare, X, Send, Bot, Loader2, Sparkles, User } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { GoogleGenAI } from '@google/genai';
+
+// Configuração do Gemini
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
+interface Message {
+  role: 'user' | 'model';
+  content: string;
+}
 
 export const ChatBot: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'welcome',
-      role: 'model',
-      text: 'Olá! Sou o assistente virtual da Ambiental. Posso ajudar você a identificar uma praga ou tirar dúvidas sobre nossos serviços? 🛡️'
-    }
-  ]);
-  const [inputText, setInputText] = useState('');
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [showApiKeyInput, setShowApiKeyInput] = useState(false);
-  const [apiKeyInput, setApiKeyInput] = useState('');
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  const toggleChat = () => setIsOpen(!isOpen);
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      scrollToBottom();
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, isOpen]);
-
-  const handleSaveApiKey = () => {
-    if (apiKeyInput.trim()) {
-      setManualApiKey(apiKeyInput.trim());
-      setShowApiKeyInput(false);
-      // Remove a mensagem de erro anterior se houver
-      setMessages(prev => prev.filter(m => !m.text.includes("Chave de API não configurada")));
-      // Adiciona mensagem de sucesso
-      setMessages(prev => [...prev, {
-        id: Date.now().toString(),
-        role: 'model',
-        text: 'Chave de API salva! Tente enviar sua mensagem novamente.'
-      }]);
-    }
-  };
+  }, [messages, isLoading]);
 
   const handleSend = async () => {
-    if (!inputText.trim() || isLoading) return;
+    if (!input.trim() || isLoading) return;
 
-    const userMsg: ChatMessage = {
-      id: Date.now().toString(),
-      role: 'user',
-      text: inputText
-    };
-
-    setMessages(prev => [...prev, userMsg]);
-    setInputText('');
+    const userMessage = input.trim();
+    setInput('');
+    setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
     setIsLoading(true);
 
     try {
-      // Prepare history for API
-      const history = messages.map(m => ({
-        role: m.role,
-        parts: [{ text: m.text }]
-      }));
+      const chat = ai.chats.create({
+        model: 'gemini-3-flash-preview',
+        config: {
+          systemInstruction: `Você é o assistente virtual da Ambiental Controle de Pragas, uma empresa especializada em dedetização e controle de pragas em Uberaba (MG).
+          Seu objetivo é tirar dúvidas dos clientes de forma profissional, atenciosa e direta.
+          
+          Informações da Empresa:
+          - Nome: Ambiental Controle de Pragas
+          - Localização: Rua Ibiá, 159 - Fabrício, Uberaba (MG)
+          - Serviços: Dedetização de baratas, formigas, cupins, escorpiões, ratos, pombos, limpeza de caixa d'água.
+          - Atendimento: Uberaba e região. Atendemos de segunda a sexta e também aos SÁBADOS.
+          - Diferenciais: Atendimento sempre no MESMO DIA, NÃO COBRAMOS TAXA DE VISITA para avaliação técnica.
+          - Orçamento: Oferecemos orçamento gratuito e retorno em menos de 1 hora.
+          - WhatsApp de Contato: (34) 98855-1726
+          
+          Diretrizes:
+          1. Sempre seja cordial.
+          2. Se o cliente pedir um orçamento, forneça o link/número do WhatsApp (34) 98855-1726.
+          3. Não invente serviços que a empresa não presta.
+          4. Se não souber a resposta, peça para o cliente falar com um técnico no WhatsApp.
+          5. Mantenha as respostas curtas e objetivas.`,
+        }
+      });
 
-      const responseText = await sendMessageToGemini(userMsg.text, history);
+      const response = await ai.models.generateContent({
+        model: 'gemini-3-flash-preview',
+        contents: [...messages, { role: 'user', content: userMessage }].map(m => ({
+          role: m.role,
+          parts: [{ text: m.content }]
+        }))
+      });
 
-      if (responseText.includes("Chave de API não configurada")) {
-        setShowApiKeyInput(true);
-      }
-
-      const botMsg: ChatMessage = {
-        id: (Date.now() + 1).toString(),
-        role: 'model',
-        text: responseText
-      };
-      setMessages(prev => [...prev, botMsg]);
+      const botContent = response.text || 'Desculpe, tive um problema ao processar sua resposta. Por favor, tente falar conosco pelo WhatsApp (34) 98855-1726.';
+      setMessages(prev => [...prev, { role: 'model', content: botContent }]);
     } catch (error) {
-      setMessages(prev => [...prev, {
-        id: Date.now().toString(),
-        role: 'model',
-        text: 'Desculpe, tive um problema técnico. Por favor, tente novamente ou entre em contato pelo WhatsApp.',
-        isError: true
-      }]);
+      console.error('ChatBot Error:', error);
+      setMessages(prev => [...prev, { role: 'model', content: 'Ops! Ocorreu um erro técnico. Por favor, entre em contato via WhatsApp para melhor atendimento.' }]);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
-  };
-
   return (
     <>
-      {/* Floating Toggle Button */}
+      {/* Botão Flutuante */}
       <button
-        onClick={toggleChat}
-        className={`fixed bottom-6 right-6 z-[100] p-4 rounded-full shadow-lg transition-all duration-300 ${
-          isOpen ? 'bg-red-500 rotate-90' : 'bg-brand-green hover:bg-brand-dark'
-        } text-white`}
-        aria-label="Chat de suporte"
+        onClick={() => setIsOpen(true)}
+        className="fixed bottom-24 right-6 z-50 bg-yellow-400 text-slate-900 p-4 rounded-full shadow-2xl hover:bg-yellow-500 transition-all transform hover:scale-110 active:scale-95 group border-2 border-yellow-200"
+        title="Falar com Assistente IA"
       >
-        {isOpen ? <X size={28} /> : <MessageCircle size={28} />}
+        <div className="relative">
+          <Bot size={28} className="group-hover:rotate-12 transition-transform" />
+          <span className="absolute -top-1 -right-1 flex h-3 w-3">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-green opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-3 w-3 bg-brand-green"></span>
+          </span>
+        </div>
       </button>
 
-      {/* Chat Window */}
-      <div
-        className={`fixed bottom-24 right-6 z-[99] w-full max-w-sm bg-white rounded-2xl shadow-2xl transition-all duration-300 transform origin-bottom-right overflow-hidden border border-gray-100 ${
-          isOpen ? 'scale-100 opacity-100' : 'scale-0 opacity-0 pointer-events-none'
-        }`}
-        style={{ maxHeight: '600px', height: '80vh' }}
-      >
-        {/* Header */}
-        <div className="bg-brand-blue p-4 flex items-center justify-between">
-          <div className="flex items-center space-x-2 text-white">
-            <div className="bg-white/10 p-2 rounded-full">
-              <Bot size={20} className="text-brand-green" />
+      {/* Janela do Chat */}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.95 }}
+            className="fixed bottom-6 right-6 z-[60] w-[90%] sm:w-[400px] h-[600px] bg-white rounded-[2.5rem] shadow-[0_20px_50px_rgba(15,23,42,0.3)] border border-slate-100 flex flex-col overflow-hidden"
+          >
+            {/* Header */}
+            <div className="bg-yellow-400 p-6 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-slate-900 rounded-2xl flex items-center justify-center">
+                  <Bot className="text-white" size={24} />
+                </div>
+                <div>
+                  <h3 className="text-slate-900 font-black text-sm uppercase tracking-widest leading-tight">Ambiental IA</h3>
+                  <div className="flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 bg-green-600 rounded-full animate-pulse"></span>
+                    <span className="text-[10px] text-green-700 font-bold uppercase tracking-widest">Online Agora</span>
+                  </div>
+                </div>
+              </div>
+              <button 
+                onClick={() => setIsOpen(false)}
+                className="text-slate-700 hover:text-slate-900 transition-colors"
+              >
+                <X size={20} />
+              </button>
             </div>
-            <div>
-              <h3 className="font-bold text-sm">Ambiental IA</h3>
-              <p className="text-xs text-gray-300 flex items-center">
-                <span className="w-2 h-2 bg-green-500 rounded-full mr-1 animate-pulse"></span>
-                Online agora
+
+            {/* Messages Area */}
+            <div 
+              ref={scrollRef}
+              className="flex-1 overflow-y-auto p-6 space-y-4 bg-slate-50/50 hide-scrollbar"
+            >
+              {messages.length === 0 && (
+                <div className="text-center py-10 space-y-4">
+                  <div className="w-16 h-16 bg-yellow-400/20 rounded-full flex items-center justify-center mx-auto">
+                    <Sparkles className="text-yellow-600" size={32} />
+                  </div>
+                  <div className="space-y-2">
+                    <h4 className="font-black text-slate-800 uppercase text-xs tracking-widest">Olá! Eu sou a Ambiental IA</h4>
+                    <p className="text-slate-500 text-[11px] leading-relaxed max-w-[200px] mx-auto font-bold uppercase tracking-wider">
+                      Como posso ajudar no controle de pragas do seu ambiente hoje?
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {messages.map((msg, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, x: msg.role === 'user' ? 10 : -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                >
+                  <div className={`flex gap-2 max-w-[85%] ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${msg.role === 'user' ? 'bg-brand-blue text-white' : 'bg-yellow-400 text-slate-900'}`}>
+                      {msg.role === 'user' ? <User size={16} /> : <Bot size={16} />}
+                    </div>
+                    <div className={`p-4 rounded-2xl text-xs font-bold leading-relaxed shadow-sm ${
+                      msg.role === 'user' 
+                        ? 'bg-brand-blue text-white rounded-tr-none' 
+                        : 'bg-white text-slate-700 rounded-tl-none border border-slate-100'
+                    }`}>
+                      {msg.content}
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+
+              {isLoading && (
+                <div className="flex justify-start">
+                  <div className="bg-white p-4 rounded-2xl border border-slate-100 flex items-center gap-2">
+                    <Loader2 size={16} className="animate-spin text-yellow-500" />
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Pensando...</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Input Area */}
+            <div className="p-6 bg-white border-t border-slate-50">
+              <div className="relative">
+                <input
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+                  placeholder="Escreva sua dúvida aqui..."
+                  className="w-full pl-6 pr-14 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-yellow-400 transition-all font-bold text-xs"
+                />
+                <button
+                  onClick={handleSend}
+                  disabled={!input.trim() || isLoading}
+                  className="absolute right-2 top-2 w-10 h-10 bg-yellow-400 text-slate-900 rounded-xl flex items-center justify-center hover:bg-yellow-500 transition-all disabled:opacity-50"
+                >
+                  <Send size={18} />
+                </button>
+              </div>
+              <p className="mt-4 text-center text-[8px] text-slate-400 font-black uppercase tracking-[0.2em]">
+                Assistente de I.A Treinado para Ambiental
               </p>
             </div>
-          </div>
-        </div>
-
-        {/* Messages Area */}
-        <div className="flex-1 p-4 overflow-y-auto bg-gray-50 h-[calc(100%-130px)] space-y-4">
-          {messages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
-              <div
-                className={`max-w-[80%] p-3 rounded-2xl text-sm leading-relaxed shadow-sm ${
-                  msg.role === 'user'
-                    ? 'bg-brand-green text-white rounded-br-none'
-                    : 'bg-white text-gray-800 border border-gray-200 rounded-bl-none'
-                } ${msg.isError ? 'bg-red-50 border-red-200 text-red-600' : ''}`}
-              >
-                 {/* Simple markdown parser replacer for bold text */}
-                <span dangerouslySetInnerHTML={{ 
-                  __html: msg.text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') 
-                }} />
-              </div>
-            </div>
-          ))}
-          {isLoading && (
-            <div className="flex justify-start">
-              <div className="bg-white p-3 rounded-2xl rounded-bl-none border border-gray-200 shadow-sm flex items-center space-x-2">
-                <Loader2 size={16} className="animate-spin text-brand-green" />
-                <span className="text-xs text-gray-500">Digitando...</span>
-              </div>
-            </div>
-          )}
-          
-          {showApiKeyInput && (
-            <div className="flex justify-center p-2 animate-fade-in">
-               <div className="bg-red-50 border border-red-200 p-3 rounded-lg w-full max-w-[90%]">
-                 <p className="text-xs text-red-700 mb-2 font-semibold">Configuração Necessária</p>
-                 <p className="text-[10px] text-red-600 mb-2">A chave de API do sistema não foi detectada. Insira sua chave Gemini API abaixo:</p>
-                 <div className="flex gap-2">
-                   <input 
-                     type="password" 
-                     value={apiKeyInput}
-                     onChange={(e) => setApiKeyInput(e.target.value)}
-                     placeholder="Cole sua API Key aqui..."
-                     className="flex-1 text-xs p-1.5 border border-red-200 rounded focus:outline-none focus:border-red-400"
-                   />
-                   <button 
-                     onClick={handleSaveApiKey}
-                     className="bg-red-600 text-white text-xs px-3 py-1.5 rounded hover:bg-red-700 transition-colors"
-                   >
-                     Salvar
-                   </button>
-                 </div>
-                 <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" className="text-[10px] text-red-500 underline mt-2 block text-center">
-                   Obter chave gratuita no Google AI Studio
-                 </a>
-               </div>
-            </div>
-          )}
-          
-          <div ref={messagesEndRef} />
-        </div>
-
-        {/* Input Area */}
-        <div className="absolute bottom-0 w-full p-4 bg-white border-t border-gray-100">
-          <div className="flex items-center bg-gray-100 rounded-full px-4 py-2 focus-within:ring-2 focus-within:ring-brand-green/20 transition-all">
-            <input
-              type="text"
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              onKeyDown={handleKeyPress}
-              placeholder="Digite sua dúvida..."
-              className="flex-1 bg-transparent border-none focus:outline-none text-sm text-gray-700 placeholder-gray-400"
-              disabled={isLoading}
-            />
-            <button
-              onClick={handleSend}
-              disabled={isLoading || !inputText.trim()}
-              className="ml-2 text-brand-green hover:text-brand-dark disabled:opacity-50 transition-colors"
-            >
-              <Send size={20} />
-            </button>
-          </div>
-        </div>
-      </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 };

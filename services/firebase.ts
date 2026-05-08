@@ -345,6 +345,31 @@ export const resetAdminCredentials = async () => {
   }
 };
 
+export const getAuthorizedEmails = async (): Promise<string[]> => {
+  try {
+    const db = getFirebaseDB();
+    if (!db) return ['camillasites@gmail.com'];
+    const docSnap = await getDoc(doc(db, "settings", "access"));
+    if (docSnap.exists() && docSnap.data().emails) {
+      return docSnap.data().emails;
+    }
+    return ['camillasites@gmail.com'];
+  } catch (e) {
+    return ['camillasites@gmail.com'];
+  }
+};
+
+export const saveAuthorizedEmails = async (emails: string[]) => {
+  try {
+    const db = getFirebaseDB();
+    if (!db) return false;
+    await setDoc(doc(db, "settings", "access"), { emails });
+    return true;
+  } catch (e) {
+    return false;
+  }
+};
+
 export const checkFirestoreConnection = async (): Promise<boolean> => {
   try {
     const db = getFirebaseDB();

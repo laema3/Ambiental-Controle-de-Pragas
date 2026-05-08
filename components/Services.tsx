@@ -100,12 +100,12 @@ export const Services: React.FC<ServicesProps> = ({ refreshKey }) => {
                 <div 
                   key={service.id} 
                   id={service.title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, '-').replace(/[^\w-]/g, '')}
-                  className="group bg-white rounded-[2.5rem] p-10 hover:bg-brand-blue transition-all duration-500 border border-gray-100 hover:border-brand-blue hover:shadow-2xl relative overflow-hidden flex flex-col h-full animate-fade-in"
+                  className="group bg-white rounded-[2.5rem] p-10 hover:bg-brand-green transition-all duration-500 border border-gray-100 hover:border-brand-green hover:shadow-2xl relative overflow-hidden flex flex-col h-full animate-fade-in"
                 >
                   {/* Decorative number or subtle label */}
                   <div className="absolute -top-4 -right-4 w-24 h-24 bg-brand-green/5 rounded-full group-hover:bg-white/5 transition-colors"></div>
 
-                  <div className="w-16 h-16 bg-brand-green/10 rounded-2xl flex items-center justify-center text-brand-green mb-8 group-hover:bg-white/10 transition-all transform group-hover:scale-110 group-hover:rotate-3 overflow-hidden">
+                  <div className="w-16 h-16 bg-brand-green/10 rounded-2xl flex items-center justify-center text-brand-green mb-8 group-hover:bg-white/20 group-hover:text-white transition-all transform group-hover:scale-110 group-hover:rotate-3 overflow-hidden">
                     {service.iconCustomUrl ? (
                       <img src={service.iconCustomUrl} className="w-full h-full object-cover" alt={service.title} />
                     ) : (
@@ -117,7 +117,7 @@ export const Services: React.FC<ServicesProps> = ({ refreshKey }) => {
                     {service.title}
                   </h4>
                   
-                  <p className="text-gray-500 text-sm leading-relaxed group-hover:text-gray-300 mb-8 flex-1">
+                  <p className="text-gray-500 text-sm leading-relaxed group-hover:text-white mb-8 flex-1">
                     {service.description}
                   </p>
 
@@ -126,7 +126,7 @@ export const Services: React.FC<ServicesProps> = ({ refreshKey }) => {
                     className="flex items-center gap-3 text-brand-green font-black text-[10px] uppercase tracking-[0.2em] group-hover:text-white transition-all w-fit"
                   >
                     Solicitar Orçamento 
-                    <div className="w-8 h-8 rounded-full bg-brand-green/10 flex items-center justify-center group-hover:bg-brand-green group-hover:translate-x-2 transition-all">
+                    <div className="w-8 h-8 rounded-full bg-brand-green/10 flex items-center justify-center group-hover:bg-white group-hover:text-brand-green group-hover:translate-x-2 transition-all">
                       <ChevronRight size={14} />
                     </div>
                   </button>

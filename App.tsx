@@ -11,6 +11,7 @@ import { Footer } from './components/Footer';
 import { WhatsAppFloat } from './components/WhatsAppFloat';
 import { Settings, Rat } from 'lucide-react';
 import { AdminPanel } from './components/AdminPanel';
+import { ChatBot } from './components/ChatBot';
 import { getBannerSettings, isFirebaseConfigured, getBusinessInfo } from './services/firebase';
 
 function App() {
@@ -234,6 +235,7 @@ function App() {
       />
       
       <WhatsAppFloat whatsapp={businessInfo.whatsapp} />
+      <ChatBot />
     </div>
   );
 }

@@ -17,7 +17,9 @@ import {
   updateAdminPassword,
   signInWithGoogle,
   logout,
-  onAuthChange
+  onAuthChange,
+  getAuthorizedEmails,
+  saveAuthorizedEmails
 } from '../services/firebase';
 import { User as FirebaseUser } from 'firebase/auth';
 
@@ -66,6 +68,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [passwordSuccess, setPasswordSuccess] = useState('');
   const [passwordError, setPasswordError] = useState('');
   
+  // Estados para gerenciamento de usuários (Google)
+  const [authorizedEmails, setAuthorizedEmails] = useState<string[]>(['camillasites@gmail.com']);
+  const [newAuthEmail, setNewAuthEmail] = useState('');
+  const [authEmailSaving, setAuthEmailSaving] = useState(false);
+  
   const [leads, setLeads] = useState<any[]>([]);
   const [businessInfo, setBusinessInfo] = useState({
     whatsapp: '34-3321-5329',
@@ -101,12 +108,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   }, [initialBusinessInfo]);
 
   useEffect(() => {
-    const unsubscribe = onAuthChange((firebaseUser) => {
+    const unsubscribe = onAuthChange(async (firebaseUser) => {
       setUser(firebaseUser);
       if (firebaseUser) {
-        // Se o usuário logado com Google for o admin autorizado
-        const authorizedEmails = ['camillasites@gmail.com'];
-        if (authorizedEmails.includes(firebaseUser.email || '')) {
+        const allowed = await getAuthorizedEmails();
+        setAuthorizedEmails(allowed);
+        if (allowed.includes(firebaseUser.email || '')) {
           setIsAuthenticated(true);
           localStorage.setItem('admin_session', 'active');
         }
@@ -189,8 +196,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     try {
       const firebaseUser = await signInWithGoogle();
       if (firebaseUser) {
-        const authorizedEmails = ['camillasites@gmail.com'];
-        if (authorizedEmails.includes(firebaseUser.email || '')) {
+        const allowed = await getAuthorizedEmails();
+        setAuthorizedEmails(allowed);
+        if (allowed.includes(firebaseUser.email || '')) {
           setIsAuthenticated(true);
           localStorage.setItem('admin_session', 'active');
         } else {
@@ -202,6 +210,42 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       setAuthError(error.message || 'Erro ao entrar com Google.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAddEmail = async () => {
+    if (!newAuthEmail.trim() || !newAuthEmail.includes('@')) {
+      alert("Por favor, insira um e-mail válido.");
+      return;
+    }
+    
+    setAuthEmailSaving(true);
+    const updatedEmails = [...authorizedEmails, newAuthEmail.trim().toLowerCase()];
+    const success = await saveAuthorizedEmails(updatedEmails);
+    
+    if (success) {
+      setAuthorizedEmails(updatedEmails);
+      setNewAuthEmail('');
+    } else {
+      alert("Erro ao salvar e-mail.");
+    }
+    setAuthEmailSaving(false);
+  };
+
+  const handleRemoveEmail = async (emailToRemove: string) => {
+    if (emailToRemove === user?.email) {
+      alert("Você não pode remover seu próprio e-mail enquanto está logado.");
+      return;
+    }
+    
+    if (confirm(`Deseja remover o acesso de ${emailToRemove}?`)) {
+      setAuthEmailSaving(true);
+      const updatedEmails = authorizedEmails.filter(e => e !== emailToRemove);
+      const success = await saveAuthorizedEmails(updatedEmails);
+      if (success) {
+        setAuthorizedEmails(updatedEmails);
+      }
+      setAuthEmailSaving(false);
     }
   };
 
@@ -1112,6 +1156,49 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         >
                           Alterar Senha
                         </button>
+                      </div>
+                    </div>
+
+                    <div className="mt-10 bg-white p-10 md:p-14 rounded-[2.5rem] border border-slate-100 shadow-xl max-w-4xl">
+                      <h3 className="text-lg font-black text-brand-blue uppercase tracking-tighter mb-6 flex items-center gap-2">
+                        <User size={20} className="text-brand-green" /> Usuários Autorizados (Google Login)
+                      </h3>
+                      
+                      <div className="space-y-6">
+                        <div className="flex gap-4">
+                          <input 
+                            type="email"
+                            className="flex-1 px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                            value={newAuthEmail} 
+                            onChange={e => setNewAuthEmail(e.target.value)} 
+                            placeholder="Adicionar e-mail Gmail"
+                          />
+                          <button 
+                            onClick={handleAddEmail}
+                            disabled={authEmailSaving || !newAuthEmail}
+                            className="px-8 py-4 bg-brand-green text-white font-black rounded-2xl uppercase tracking-widest text-[10px] hover:bg-brand-dark transition-all shadow-lg disabled:opacity-50"
+                          >
+                            Add Corretor
+                          </button>
+                        </div>
+
+                        <div className="bg-slate-50 rounded-3xl p-6 border border-slate-100">
+                          <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 ml-1">Quem pode acessar</h4>
+                          <div className="space-y-3">
+                            {authorizedEmails.map(email => (
+                              <div key={email} className="flex items-center justify-between bg-white px-6 py-4 rounded-xl border border-slate-200/50">
+                                <span className="font-bold text-slate-600 text-sm">{email}</span>
+                                <button 
+                                  onClick={() => handleRemoveEmail(email)}
+                                  className="text-slate-300 hover:text-red-500 transition-colors p-1"
+                                  title="Remover Acesso"
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
                       </div>
                     </div>
                     </>
