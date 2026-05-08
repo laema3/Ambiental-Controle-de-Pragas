@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   X, Save, Lock, LayoutDashboard, Inbox, Image as ImageIcon, 
   Flame, Phone, Trash2, CircleDot, Loader2, AlertTriangle,
-  User, Key, LogOut, CheckCircle2
+  User, Key, LogOut, CheckCircle2, Plus, Pencil, PlusCircle
 } from 'lucide-react';
 import { 
   fetchLeads, 
@@ -19,7 +19,10 @@ import {
   logout,
   onAuthChange,
   getAuthorizedEmails,
-  saveAuthorizedEmails
+  saveAuthorizedEmails,
+  fetchServices,
+  saveService,
+  deleteService
 } from '../services/firebase';
 import { User as FirebaseUser } from 'firebase/auth';
 
@@ -32,7 +35,7 @@ interface AdminPanelProps {
   initialBusinessInfo?: any;
 }
 
-type Tab = 'dashboard' | 'leads' | 'contact';
+type Tab = 'dashboard' | 'leads' | 'contact' | 'services';
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({ 
   isOpen, 
@@ -74,6 +77,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [authEmailSaving, setAuthEmailSaving] = useState(false);
   
   const [leads, setLeads] = useState<any[]>([]);
+  const [selectedLead, setSelectedLead] = useState<any>(null);
+  const [services, setServices] = useState<any[]>([]);
+  const [editingService, setEditingService] = useState<any>(null);
+  const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
   const [businessInfo, setBusinessInfo] = useState({
     whatsapp: '34-3321-5329',
     fixedPhone: '',
@@ -153,13 +160,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         return;
       }
 
-      const [info, leadsData] = await Promise.all([
+      const [info, leadsData, servicesData] = await Promise.all([
         getBusinessInfo().catch(() => null),
-        (activeTab === 'leads' || activeTab === 'dashboard') ? fetchLeads().catch(() => []) : Promise.resolve([])
+        (activeTab === 'leads' || activeTab === 'dashboard') ? fetchLeads().catch(() => []) : Promise.resolve([]),
+        (activeTab === 'services' || activeTab === 'dashboard') ? fetchServices().catch(() => []) : Promise.resolve([])
       ]);
 
       if (info) setBusinessInfo(prev => ({ ...prev, ...info }));
       if (leadsData) setLeads(leadsData);
+      if (servicesData) setServices(servicesData);
 
     } catch (e) {
       console.error("Erro no carregamento administrativo:", e);
@@ -255,6 +264,35 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     localStorage.removeItem('admin_session');
     setUsername('');
     setPassword('');
+  };
+
+  const handleSaveService = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await saveService(editingService);
+      await loadInitialData();
+      setIsServiceModalOpen(false);
+      setEditingService(null);
+    } catch (err) {
+      alert("Erro ao salvar serviço.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteService = async (id: string) => {
+    if (confirm("Tem certeza que deseja excluir este serviço?")) {
+      setLoading(true);
+      try {
+        await deleteService(id);
+        await loadInitialData();
+      } catch (err) {
+        alert("Erro ao excluir serviço.");
+      } finally {
+        setLoading(false);
+      }
+    }
   };
 
   const handleSaveInfo = async (e: React.FormEvent) => {
@@ -506,6 +544,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 {[
                   { id: 'dashboard', icon: LayoutDashboard, label: 'Resumo' },
                   { id: 'leads', icon: Inbox, label: 'Leads de Orçamentos' },
+                  { id: 'services', icon: Flame, label: 'Serviços' },
                   { id: 'contact', icon: Phone, label: 'Informações do Site' }
                 ].map((item) => (
                   <button 
@@ -597,6 +636,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   {activeTab === 'dashboard' && (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
                        <div className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm">
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Total de Serviços</p>
+                          <h4 className="text-4xl font-black text-brand-blue">{services.length}</h4>
+                       </div>
+                       <div className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm">
                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Total de Leads</p>
                           <h4 className="text-4xl font-black text-brand-blue">{leads.length}</h4>
                        </div>
@@ -641,7 +684,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                   <span className="px-4 py-1.5 bg-slate-100 rounded-full text-[10px] font-black text-slate-600 uppercase tracking-widest">
                                     {l.praga || 'Não especificado'}
                                   </span>
-                                  {l.detalhes && <p className="text-xs text-slate-400 mt-2 line-clamp-1">{l.detalhes}</p>}
+                                  {l.detalhes && (
+                                    <p className="text-xs text-slate-400 mt-2 line-clamp-1 max-w-[300px]">
+                                      {l.detalhes}
+                                    </p>
+                                  )}
                                 </td>
                                 <td className="px-10 py-6">
                                   <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
@@ -655,13 +702,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                   </span>
                                 </td>
                                 <td className="px-10 py-6 text-right">
-                                  <button 
-                                    onClick={() => deleteLead(l.id).then(loadInitialData)} 
-                                    className="p-3 text-red-400 hover:bg-red-50 hover:text-red-600 rounded-2xl transition-all"
-                                    title="Excluir Lead"
-                                  >
-                                    <Trash2 size={18} />
-                                  </button>
+                                  <div className="flex justify-end gap-2">
+                                    <button 
+                                      onClick={() => setSelectedLead(l)}
+                                      className="p-3 text-brand-blue hover:bg-brand-blue/5 rounded-2xl transition-all"
+                                      title="Ver Detalhes Completos"
+                                    >
+                                      <PlusCircle size={18} />
+                                    </button>
+                                    <button 
+                                      onClick={() => deleteLead(l.id).then(loadInitialData)} 
+                                      className="p-3 text-red-400 hover:bg-red-50 hover:text-red-600 rounded-2xl transition-all"
+                                      title="Excluir Lead"
+                                    >
+                                      <Trash2 size={18} />
+                                    </button>
+                                  </div>
                                 </td>
                               </tr>
                             )) : (
@@ -674,6 +730,58 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             )}
                           </tbody>
                         </table>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeTab === 'services' && (
+                    <div className="space-y-8 animate-fade-in">
+                      <div className="flex justify-between items-center">
+                        <h3 className="text-lg font-black text-brand-blue uppercase tracking-tighter">Gestão de Serviços</h3>
+                        <button 
+                          onClick={() => {
+                            setEditingService({ title: '', description: '', iconName: 'Briefcase' });
+                            setIsServiceModalOpen(true);
+                          }}
+                          className="px-6 py-3 bg-brand-green text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-brand-dark transition-all flex items-center gap-2 shadow-lg shadow-brand-green/20"
+                        >
+                          <Plus size={16} /> Novo Serviço
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {services.map(service => (
+                          <div key={service.id} className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm hover:shadow-md transition-all group">
+                            <h4 className="text-xl font-black text-brand-blue mb-2 uppercase tracking-tighter">{service.title}</h4>
+                            <p className="text-xs text-slate-400 line-clamp-3 mb-6 font-medium leading-relaxed">{service.description}</p>
+                            <div className="flex justify-end gap-2 border-t border-slate-50 pt-6">
+                              <button 
+                                onClick={() => {
+                                  setEditingService(service);
+                                  setIsServiceModalOpen(true);
+                                }}
+                                className="p-3 text-brand-blue hover:bg-brand-blue/5 rounded-2xl transition-all"
+                                title="Editar"
+                              >
+                                <Pencil size={18} />
+                              </button>
+                              <button 
+                                onClick={() => handleDeleteService(service.id)}
+                                className="p-3 text-red-400 hover:bg-red-50 rounded-2xl transition-all"
+                                title="Excluir"
+                              >
+                                <Trash2 size={18} />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+
+                        {services.length === 0 && (
+                          <div className="col-span-full py-20 text-center bg-white rounded-[3rem] border-2 border-dashed border-slate-100">
+                            <Flame size={48} className="mx-auto text-slate-100 mb-4" />
+                            <p className="font-black text-slate-300 uppercase tracking-widest text-xs">Nenhum serviço cadastrado.</p>
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
@@ -1209,6 +1317,142 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           </>
         )}
       </div>
+
+      {/* Modal de Lead */}
+      {selectedLead && (
+        <div className="fixed inset-0 z-[10000] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-xl rounded-[2.5rem] shadow-2xl overflow-hidden animate-fade-in border border-white/20">
+            <div className="p-8 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <h3 className="text-xl font-black text-slate-900 uppercase tracking-tighter">
+                Detalhes do Lead
+              </h3>
+              <button 
+                onClick={() => setSelectedLead(null)}
+                className="text-slate-400 hover:text-slate-900 transition-colors p-2 hover:bg-slate-200 rounded-full"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            
+            <div className="p-10 space-y-8">
+              <div className="grid grid-cols-2 gap-8">
+                <div>
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block mb-2">Nome do Cliente</label>
+                  <p className="font-bold text-slate-900 text-lg uppercase tracking-tight">{selectedLead.nome}</p>
+                </div>
+                <div>
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block mb-2">Telefone</label>
+                  <p className="font-bold text-brand-green text-lg tracking-tight">{selectedLead.telefone}</p>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block mb-2">Praga / Problema</label>
+                <div className="inline-flex px-4 py-2 bg-brand-green/10 text-brand-green rounded-xl font-black text-[10px] uppercase tracking-widest">
+                  {selectedLead.praga}
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block mb-2">Descrição Completa</label>
+                <div className="bg-slate-50 p-8 rounded-3xl border border-slate-100 text-slate-600 font-medium leading-relaxed whitespace-pre-wrap text-sm italic">
+                  "{selectedLead.detalhes || 'Sem descrição adicional.'}"
+                </div>
+              </div>
+
+              {selectedLead.created_at && (
+                <div>
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block mb-2">Data do Contato</label>
+                  <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest">
+                    {new Date(selectedLead.created_at).toLocaleString('pt-BR')}
+                  </p>
+                </div>
+              )}
+
+              <div className="pt-4">
+                <button 
+                  onClick={() => setSelectedLead(null)}
+                  className="w-full py-5 bg-slate-900 text-white font-black rounded-2xl uppercase tracking-widest text-[10px] hover:bg-brand-blue transition-all shadow-xl"
+                >
+                  Fechar Detalhes
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Serviço */}
+      {isServiceModalOpen && (
+        <div className="fixed inset-0 z-[10000] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl overflow-hidden animate-fade-in border border-white/20">
+            <div className="p-8 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <h3 className="text-xl font-black text-slate-900 uppercase tracking-tighter">
+                {editingService?.id ? 'Editar Serviço' : 'Novo Serviço'}
+              </h3>
+              <button 
+                onClick={() => setIsServiceModalOpen(false)}
+                className="text-slate-400 hover:text-slate-900 transition-colors p-2 hover:bg-slate-200 rounded-full"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            
+            <form onSubmit={handleSaveService} className="p-8 space-y-6">
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Título do Serviço</label>
+                <input 
+                  required
+                  className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                  value={editingService?.title || ''} 
+                  onChange={e => setEditingService({...editingService, title: e.target.value})} 
+                  placeholder="Ex: Dedetização de Baratas"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Descrição</label>
+                <textarea 
+                  required
+                  rows={4}
+                  className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold leading-relaxed" 
+                  value={editingService?.description || ''} 
+                  onChange={e => setEditingService({...editingService, description: e.target.value})} 
+                  placeholder="Explique o que este serviço compreende..."
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">URL da Imagem/Ícone (Opcional)</label>
+                <input 
+                  className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                  value={editingService?.iconCustomUrl || ''} 
+                  onChange={e => setEditingService({...editingService, iconCustomUrl: e.target.value})} 
+                  placeholder="Link da imagem para o ícone"
+                />
+              </div>
+
+              <div className="pt-4 flex gap-4">
+                <button 
+                  type="button"
+                  onClick={() => setIsServiceModalOpen(false)}
+                  className="flex-1 py-4 bg-slate-100 text-slate-500 font-black rounded-2xl uppercase tracking-widest text-[10px] hover:bg-slate-200 transition-all"
+                >
+                  Cancelar
+                </button>
+                <button 
+                  type="submit" 
+                  disabled={loading}
+                  className="flex-[2] py-4 bg-brand-green text-white font-black rounded-2xl uppercase tracking-widest text-[10px] hover:bg-brand-dark transition-all shadow-xl shadow-brand-green/10 flex items-center justify-center gap-2"
+                >
+                  {loading ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+                  Salvar Serviço
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

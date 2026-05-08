@@ -236,6 +236,36 @@ export const fetchServices = async () => {
   }
 };
 
+export const saveService = async (service: any) => {
+  try {
+    const db = getFirebaseDB();
+    if (!db) return null;
+    if (service.id) {
+      const { id, ...data } = service;
+      await setDoc(doc(db, "services", id), data, { merge: true });
+      return id;
+    } else {
+      const docRef = await addDoc(collection(db, "services"), service);
+      return docRef.id;
+    }
+  } catch (e) {
+    console.error("Erro ao salvar serviço:", e);
+    return null;
+  }
+};
+
+export const deleteService = async (id: string) => {
+  try {
+    const db = getFirebaseDB();
+    if (!db) return false;
+    await deleteDoc(doc(db, "services", id));
+    return true;
+  } catch (e) {
+    console.error("Erro ao deletar serviço:", e);
+    return false;
+  }
+};
+
 export const fetchTestimonials = async () => {
   try {
     const db = getFirebaseDB();

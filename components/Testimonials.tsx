@@ -1,8 +1,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { Testimonial } from '../types';
-import { Star } from 'lucide-react';
+import { Star, Quote, ChevronLeft, ChevronRight } from 'lucide-react';
 import { fetchTestimonials, isFirebaseConfigured } from '../services/firebase';
+import { motion, AnimatePresence } from 'motion/react';
 
 interface TestimonialsProps {
   refreshKey?: number;
@@ -50,11 +51,33 @@ const defaultTestimonials: Testimonial[] = [
     role: "Uberaba, MG",
     content: "Já havia tentado outras empresas sem sucesso. A Ambiental identificou o foco da infestação e resolveu de vez.",
     rating: 5
+  },
+  {
+    id: 7,
+    name: "Marcos Santos",
+    role: "Uberaba, MG",
+    content: "Atendimento de primeira! Resolveram o problema de baratas no meu condomínio com muita rapidez. Vale cada centavo.",
+    rating: 5
+  },
+  {
+    id: 8,
+    name: "Juliana Pereira",
+    role: "Uberaba, MG",
+    content: "A equipe é muito cordial e entende do que faz. Recomendo o plano de manutenção anual deles.",
+    rating: 5
+  },
+  {
+    id: 9,
+    name: "Pedro Oliveira",
+    role: "Uberaba, MG",
+    content: "Serviço limpo e organizado. Não deixaram cheiro nem sujeira após a aplicação. Nota 10!",
+    rating: 5
   }
 ];
 
 export const Testimonials: React.FC<TestimonialsProps> = ({ refreshKey }) => {
-  const [items, setItems] = useState<any[]>(defaultTestimonials);
+  const [items, setItems] = useState<Testimonial[]>(defaultTestimonials);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
     const loadData = async () => {
@@ -66,34 +89,112 @@ export const Testimonials: React.FC<TestimonialsProps> = ({ refreshKey }) => {
     loadData();
   }, [refreshKey]);
 
+  const totalGroups = Math.ceil(items.length / 3);
+
+  const nextGroup = () => {
+    setActiveIndex((prev) => (prev + 1) % totalGroups);
+  };
+
+  const prevGroup = () => {
+    setActiveIndex((prev) => (prev - 1 + totalGroups) % totalGroups);
+  };
+
+  useEffect(() => {
+    if (totalGroups <= 1) return;
+    
+    const interval = setInterval(() => {
+      nextGroup();
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [totalGroups, activeIndex]);
+
+  const currentItems = items.slice(activeIndex * 3, activeIndex * 3 + 3);
+
   return (
-    <section className="py-20 bg-slate-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-16">
-            <h2 className="text-brand-green font-black tracking-[0.3em] uppercase text-[10px] mb-4">Experiências Reais</h2>
-            <h3 className="text-3xl md:text-4xl font-black text-brand-blue uppercase tracking-tighter">O que dizem nossos clientes</h3>
+    <section className="py-24 bg-[#013521] relative overflow-hidden">
+      {/* Background radial gradient */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(16,185,129,0.08),transparent_70%)] pointer-events-none" />
+      
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="text-center mb-20">
+            <h3 className="text-3xl md:text-5xl font-black text-white uppercase tracking-tighter mb-4">
+              O que dizem nossos clientes
+            </h3>
+            <div className="w-20 h-1 bg-yellow-400 mx-auto rounded-full" />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {items.map((t) => (
-            <div key={t.id} className="bg-white p-10 rounded-[2.5rem] shadow-sm border border-gray-100 hover:shadow-xl transition-all animate-fade-in">
-              <div className="flex text-yellow-400 mb-6 gap-1">
-                {[...Array(t.rating || 5)].map((_, i) => <Star key={i} fill="currentColor" size={14} />)}
-              </div>
-              <p className="text-gray-700 italic mb-8 leading-relaxed text-sm">"{t.content}"</p>
-              <div className="flex items-center pt-6 border-t border-gray-50">
-                <div className="w-10 h-10 bg-brand-green/10 rounded-xl flex items-center justify-center text-brand-green font-black text-base">
-                  {t.name.charAt(0)}
-                </div>
-                <div className="ml-4">
-                  <h4 className="font-black text-brand-blue text-xs uppercase tracking-widest">{t.name}</h4>
-                  <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{t.role}</span>
-                </div>
-              </div>
-            </div>
-          ))}
+        <div className="relative">
+          <div className="overflow-hidden">
+            <AnimatePresence mode="wait">
+              <motion.div 
+                key={activeIndex}
+                initial={{ opacity: 0, scale: 0.98, y: 10 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 1.02, y: -10 }}
+                transition={{ duration: 0.4, ease: "easeOut" }}
+                className="grid grid-cols-1 md:grid-cols-3 gap-12"
+              >
+                {currentItems.map((t) => (
+                  <div key={t.id} className="flex flex-col items-center text-center space-y-8 animate-fade-in group">
+                    <div className="w-16 h-16 bg-[#0a462c] rounded-full flex items-center justify-center text-yellow-400 shadow-xl group-hover:scale-110 transition-transform duration-500">
+                      <Quote size={28} fill="currentColor" className="opacity-90" />
+                    </div>
+                    
+                    <p className="text-white/90 italic font-medium leading-relaxed text-sm md:text-base px-2">
+                      "{t.content}"
+                    </p>
+
+                    <div className="space-y-6 flex flex-col items-center">
+                      <div className="flex text-yellow-400 gap-1.5">
+                        {[...Array(t.rating || 5)].map((_, i) => <Star key={i} fill="currentColor" size={16} />)}
+                      </div>
+
+                      <div className="space-y-1">
+                        <h4 className="font-black text-white text-xs md:text-sm uppercase tracking-[0.2em]">{t.name}</h4>
+                        <span className="text-[9px] md:text-[10px] text-emerald-400 font-bold uppercase tracking-[0.3em]">{t.role}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          {/* Dots Navigation */}
+          <div className="flex justify-center mt-20 gap-3">
+            {[...Array(totalGroups)].map((_, i) => (
+              <button
+                key={i}
+                onClick={() => setActiveIndex(i)}
+                className={`transition-all duration-500 ${
+                  activeIndex === i 
+                    ? 'w-10 bg-yellow-400 shadow-[0_0_15px_rgba(250,204,21,0.4)]' 
+                    : 'w-2 bg-white/20 hover:bg-white/40'
+                } h-2 rounded-full`}
+                aria-label={`Go to slide group ${i + 1}`}
+              />
+            ))}
+          </div>
+
+          {/* Arrows */}
+          <button 
+            onClick={prevGroup}
+            className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-12 hidden 2xl:flex w-14 h-14 items-center justify-center text-white/30 hover:text-white hover:bg-white/5 rounded-full transition-all"
+            aria-label="Previous group"
+          >
+            <ChevronLeft size={40} strokeWidth={1.5} />
+          </button>
+          <button 
+            onClick={nextGroup}
+            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-12 hidden 2xl:flex w-14 h-14 items-center justify-center text-white/30 hover:text-white hover:bg-white/5 rounded-full transition-all"
+            aria-label="Next group"
+          >
+            <ChevronRight size={40} strokeWidth={1.5} />
+          </button>
         </div>
       </div>
     </section>
   );
 };
+

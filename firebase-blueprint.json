@@ -1,0 +1,64 @@
+{
+  "entities": {
+    "Lead": {
+      "title": "Lead",
+      "description": "Orçamentos recebidos via formulário de contato",
+      "type": "object",
+      "properties": {
+        "nome": { "type": "string" },
+        "telefone": { "type": "string" },
+        "praga": { "type": "string" },
+        "detalhes": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nome", "telefone", "praga"]
+    },
+    "Service": {
+      "title": "Serviço",
+      "description": "Serviços oferecidos pela empresa",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "iconName": { "type": "string" },
+        "iconCustomUrl": { "type": "string" },
+        "categoryId": { "type": "string" }
+      },
+      "required": ["title", "description"]
+    },
+    "BusinessInfo": {
+      "title": "Informações da Empresa",
+      "description": "Configurações globais do site",
+      "type": "object",
+      "properties": {
+        "whatsapp": { "type": "string" },
+        "fixedPhone": { "type": "string" },
+        "email": { "type": "string" },
+        "address": { "type": "string" },
+        "instagram": { "type": "string" },
+        "facebook": { "type": "string" },
+        "linkedin": { "type": "string" },
+        "heroTitle": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "googleAdsId": { "type": "string" },
+        "googleAnalyticsId": { "type": "string" },
+        "googleTagManagerId": { "type": "string" },
+        "facebookPixelId": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "leads": {
+      "schema": "Lead",
+      "description": "Coleção de leads de orçamento"
+    },
+    "services": {
+      "schema": "Service",
+      "description": "Coleção de serviços cadastrados"
+    },
+    "settings": {
+      "schema": "BusinessInfo",
+      "description": "Configurações do negócio"
+    }
+  }
+}
