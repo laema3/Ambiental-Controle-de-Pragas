@@ -9,6 +9,7 @@
         "telefone": { "type": "string" },
         "praga": { "type": "string" },
         "detalhes": { "type": "string" },
+        "status": { "type": "string", "enum": ["novo", "atendido"] },
         "created_at": { "type": "string", "format": "date-time" }
       },
       "required": ["nome", "telefone", "praga"]

@@ -3,11 +3,12 @@ import React, { useState, useEffect } from 'react';
 import { 
   X, Save, Lock, LayoutDashboard, Inbox, Image as ImageIcon, 
   Flame, Phone, Trash2, CircleDot, Loader2, AlertTriangle,
-  User, Key, LogOut, CheckCircle2, Plus, Pencil, PlusCircle
+  User, Key, LogOut, CheckCircle2, Plus, Pencil, PlusCircle, Clock, Check
 } from 'lucide-react';
 import { 
   fetchLeads, 
   deleteLead, 
+  updateLeadStatus,
   saveBusinessInfo, 
   getBusinessInfo, 
   getFirebaseDB,
@@ -276,6 +277,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       setEditingService(null);
     } catch (err) {
       alert("Erro ao salvar serviço.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateLeadStatus = async (id: string, status: string) => {
+    setLoading(true);
+    try {
+      await updateLeadStatus(id, status);
+      await loadInitialData();
+    } catch (err) {
+      alert("Erro ao atualizar status do lead.");
     } finally {
       setLoading(false);
     }
@@ -634,27 +647,34 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </div>
 
                   {activeTab === 'dashboard' && (
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-                       <div className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Total de Serviços</p>
-                          <h4 className="text-4xl font-black text-brand-blue">{services.length}</h4>
-                       </div>
-                       <div className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm">
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
+                       <div className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm flex flex-col justify-between">
                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Total de Leads</p>
-                          <h4 className="text-4xl font-black text-brand-blue">{leads.length}</h4>
-                       </div>
-                       <div className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Status do Banco</p>
-                          <div className={`flex items-center gap-2 ${connectionStatus === 'online' ? 'text-brand-green' : connectionStatus === 'checking' ? 'text-yellow-500' : 'text-red-500'}`}>
-                            <CircleDot size={14} className={connectionStatus === 'checking' ? 'animate-spin' : 'animate-pulse'} />
-                            <h4 className="text-xl font-black uppercase tracking-tighter">
-                              {connectionStatus === 'online' ? 'Operacional' : connectionStatus === 'checking' ? 'Verificando...' : 'Offline'}
-                            </h4>
+                          <div className="flex items-end justify-between">
+                            <h4 className="text-4xl font-black text-brand-blue">{leads.length}</h4>
+                            <Inbox size={24} className="text-slate-200" />
                           </div>
                        </div>
-                       <div className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Última Atualização</p>
-                          <h4 className="text-sm font-black text-slate-600 uppercase">Agora mesmo</h4>
+                       <div className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm flex flex-col justify-between">
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Aguardando</p>
+                          <div className="flex items-end justify-between">
+                            <h4 className="text-4xl font-black text-yellow-500">{leads.filter(l => l.status !== 'atendido').length}</h4>
+                            <Clock size={24} className="text-yellow-100" />
+                          </div>
+                       </div>
+                       <div className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm flex flex-col justify-between">
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Atendidos</p>
+                          <div className="flex items-end justify-between">
+                            <h4 className="text-4xl font-black text-brand-green">{leads.filter(l => l.status === 'atendido').length}</h4>
+                            <CheckCircle2 size={24} className="text-brand-green/20" />
+                          </div>
+                       </div>
+                       <div className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm flex flex-col justify-between">
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Serviços Ativos</p>
+                          <div className="flex items-end justify-between">
+                            <h4 className="text-4xl font-black text-brand-blue">{services.length}</h4>
+                            <Flame size={24} className="text-slate-200" />
+                          </div>
                        </div>
                     </div>
                   )}
@@ -665,7 +685,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         <table className="w-full text-left">
                           <thead className="bg-slate-50 border-b border-slate-100">
                             <tr>
-                              <th className="px-10 py-6 text-[10px] font-black uppercase text-slate-400 tracking-widest">Cliente</th>
+                              <th className="px-10 py-6 text-[10px] font-black uppercase text-slate-400 tracking-widest">Status / Cliente</th>
                               <th className="px-10 py-6 text-[10px] font-black uppercase text-slate-400 tracking-widest">Problema</th>
                               <th className="px-10 py-6 text-[10px] font-black uppercase text-slate-400 tracking-widest">Data</th>
                               <th className="px-10 py-6 text-[10px] font-black uppercase text-slate-400 tracking-widest text-right">Ações</th>
@@ -673,11 +693,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           </thead>
                           <tbody className="divide-y divide-slate-50">
                             {leads.length > 0 ? leads.map(l => (
-                              <tr key={l.id} className="hover:bg-slate-50/50 transition-all group">
+                              <tr key={l.id} className={`hover:bg-slate-50/50 transition-all group ${l.status === 'atendido' ? 'opacity-60' : ''}`}>
                                 <td className="px-10 py-6">
-                                  <div className="font-bold text-slate-900">{l.nome}</div>
-                                  <div className="text-[10px] text-brand-green font-black uppercase tracking-widest mt-1 flex items-center gap-1">
-                                    <Phone size={10} /> {l.telefone}
+                                  <div className="flex items-start gap-4">
+                                    <div className={`w-2 h-12 rounded-full flex-shrink-0 ${l.status === 'atendido' ? 'bg-brand-green' : 'bg-yellow-400'}`} />
+                                    <div>
+                                      <div className="font-bold text-slate-900">{l.nome}</div>
+                                      <div className="text-[10px] text-brand-green font-black uppercase tracking-widest mt-1 flex items-center gap-1">
+                                        <Phone size={10} /> {l.telefone}
+                                      </div>
+                                      <div className={`text-[8px] font-black uppercase tracking-[0.2em] mt-2 px-2 py-0.5 rounded-md inline-block ${l.status === 'atendido' ? 'bg-brand-green/10 text-brand-green' : 'bg-yellow-100 text-yellow-600'}`}>
+                                        {l.status === 'atendido' ? 'Atendido' : 'Aguardando'}
+                                      </div>
+                                    </div>
                                   </div>
                                 </td>
                                 <td className="px-10 py-6">
@@ -703,6 +731,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 </td>
                                 <td className="px-10 py-6 text-right">
                                   <div className="flex justify-end gap-2">
+                                    {l.status !== 'atendido' ? (
+                                      <button 
+                                        onClick={() => handleUpdateLeadStatus(l.id, 'atendido')}
+                                        className="p-3 text-brand-green hover:bg-brand-green/10 rounded-2xl transition-all shadow-sm flex items-center justify-center"
+                                        title="Marcar como Atendido"
+                                      >
+                                        <Check size={18} />
+                                      </button>
+                                    ) : (
+                                      <button 
+                                        onClick={() => handleUpdateLeadStatus(l.id, 'novo')}
+                                        className="p-3 text-slate-400 hover:bg-slate-100 rounded-2xl transition-all"
+                                        title="Desmarcar Atendimento"
+                                      >
+                                        <Clock size={18} />
+                                      </button>
+                                    )}
                                     <button 
                                       onClick={() => setSelectedLead(l)}
                                       className="p-3 text-brand-blue hover:bg-brand-blue/5 rounded-2xl transition-all"

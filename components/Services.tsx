@@ -100,7 +100,7 @@ export const Services: React.FC<ServicesProps> = ({ refreshKey }) => {
                 <div 
                   key={service.id} 
                   id={service.title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, '-').replace(/[^\w-]/g, '')}
-                  className="group bg-white rounded-[2.5rem] p-10 hover:bg-brand-green transition-all duration-500 border border-gray-100 hover:border-brand-green hover:shadow-2xl relative overflow-hidden flex flex-col h-full animate-fade-in"
+                  className="group bg-white rounded-[2.5rem] p-10 hover:bg-brand-green transition-all duration-500 border-2 border-brand-green/60 hover:border-brand-green hover:shadow-2xl relative overflow-hidden flex flex-col h-full animate-fade-in"
                 >
                   {/* Decorative number or subtle label */}
                   <div className="absolute -top-4 -right-4 w-24 h-24 bg-brand-green/5 rounded-full group-hover:bg-white/5 transition-colors"></div>
