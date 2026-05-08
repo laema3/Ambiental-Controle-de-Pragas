@@ -41,16 +41,9 @@ export const sendMessageToGemini = async (
         return "Desculpe, o chat está temporariamente indisponível (Chave de API não configurada).";
     }
 
-    const model = 'gemini-3-flash-preview';
-    
-    // Convert simplified history to Gemini format if needed, 
-    // but here we will just use a fresh chat session for simplicity or maintain context if we pass it properly.
-    // For a simple widget, we often just send the history as context or use the chat API.
-    
-    const chat = ai.chats.create({
-      model: model,
-      config: {
-        systemInstruction: `Você é o "Ambiental Bot", um assistente virtual especialista da empresa Ambiental Controle de Pragas.
+    const model = ai.getGenerativeModel({
+      model: 'gemini-2.0-flash',
+      systemInstruction: `Você é o "Ambiental Bot", um assistente virtual especialista da empresa Ambiental Controle de Pragas.
         
         Seu tom deve ser: Profissional, empático, seguro e educativo.
         
@@ -63,12 +56,15 @@ export const sendMessageToGemini = async (
         
         Nunca invente preços. Sempre direcione para o botão de "Solicitar Orçamento" para valores exatos.
         Responda de forma concisa e use formatação markdown leve (negrito) para destacar pontos importantes.`,
-      },
+    });
+
+    const chat = model.startChat({
       history: history 
     });
 
-    const result = await chat.sendMessage({ message });
-    return result.text || "Desculpe, não consegui processar sua resposta no momento.";
+    const result = await chat.sendMessage(message);
+    return result.response.text() || "Desculpe, não consegui processar sua resposta no momento.";
+
   } catch (error) {
     console.error("Erro ao comunicar com Gemini:", error);
     return "Desculpe, ocorreu um erro na comunicação. Tente novamente mais tarde.";

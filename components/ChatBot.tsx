@@ -4,9 +4,6 @@ import { MessageSquare, X, Send, Bot, Loader2, Sparkles, User } from 'lucide-rea
 import { motion, AnimatePresence } from 'motion/react';
 import { GoogleGenAI } from '@google/genai';
 
-// Configuração do Gemini
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-
 interface Message {
   role: 'user' | 'model';
   content: string;
@@ -18,12 +15,21 @@ export const ChatBot: React.FC = () => {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const aiRef = useRef<any>(null);
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, isLoading]);
+
+  const getAI = () => {
+    if (aiRef.current) return aiRef.current;
+    const apiKey = process.env.GEMINI_API_KEY || '';
+    if (!apiKey) return null;
+    aiRef.current = new GoogleGenAI(apiKey);
+    return aiRef.current;
+  };
 
   const handleSend = async () => {
     if (!input.trim() || isLoading) return;
@@ -34,10 +40,14 @@ export const ChatBot: React.FC = () => {
     setIsLoading(true);
 
     try {
-      const chat = ai.chats.create({
-        model: 'gemini-3-flash-preview',
-        config: {
-          systemInstruction: `Você é o assistente virtual da Ambiental Controle de Pragas, uma empresa especializada em dedetização e controle de pragas em Uberaba (MG).
+      const genAI = getAI();
+      if (!genAI) {
+        throw new Error("Gemini API key not configured");
+      }
+
+      const model = genAI.getGenerativeModel({ 
+        model: 'gemini-2.0-flash',
+        systemInstruction: `Você é o assistente virtual da Ambiental Controle de Pragas, uma empresa especializada em dedetização e controle de pragas em Uberaba (MG).
           Seu objetivo é tirar dúvidas dos clientes de forma profissional, atenciosa e direta.
           
           Informações da Empresa:
@@ -55,18 +65,17 @@ export const ChatBot: React.FC = () => {
           3. Não invente serviços que a empresa não presta.
           4. Se não souber a resposta, peça para o cliente falar com um técnico no WhatsApp.
           5. Mantenha as respostas curtas e objetivas.`,
-        }
       });
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-3-flash-preview',
-        contents: [...messages, { role: 'user', content: userMessage }].map(m => ({
+      const chat = model.startChat({
+        history: messages.map(m => ({
           role: m.role,
           parts: [{ text: m.content }]
-        }))
+        })),
       });
 
-      const botContent = response.text || 'Desculpe, tive um problema ao processar sua resposta. Por favor, tente falar conosco pelo WhatsApp (34) 98855-1726.';
+      const result = await chat.sendMessage(userMessage);
+      const botContent = result.response.text() || 'Desculpe, tive um problema ao processar sua resposta. Por favor, tente falar conosco pelo WhatsApp (34) 98855-1726.';
       setMessages(prev => [...prev, { role: 'model', content: botContent }]);
     } catch (error) {
       console.error('ChatBot Error:', error);
