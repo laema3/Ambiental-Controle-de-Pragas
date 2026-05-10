@@ -95,23 +95,20 @@ export const Footer: React.FC<FooterProps> = ({ businessInfo, logoUrl }) => {
           </div>
           
           <div>
-            <h4 className="font-bold mb-4 text-gray-200">Serviços</h4>
-            <ul className="space-y-2 text-sm text-gray-400">
-              <li><a href="#services" className="hover:text-brand-green transition-colors">Descupinização</a></li>
-              <li><a href="#services" className="hover:text-brand-green transition-colors">Desratização</a></li>
-              <li><a href="#services" className="hover:text-brand-green transition-colors">Desinsetização</a></li>
-              <li><a href="#services" className="hover:text-brand-green transition-colors">Controle de Pombos</a></li>
-              <li><a href="#services" className="hover:text-brand-green transition-colors">Limpeza de Caixa d'Água</a></li>
+            <h4 className="text-[10px] font-black uppercase tracking-widest text-white mb-6">Serviços</h4>
+            <ul className="space-y-4 text-sm text-gray-400">
+              {['Descupinização', 'Desratização', 'Desinsetização', 'Controle de Pombos', 'Limpeza de Caixa d\'Água'].map(s => (
+                <li key={s}><a href="#services" className="hover:text-brand-green transition-colors">{s}</a></li>
+              ))}
             </ul>
           </div>
 
           <div>
-            <h4 className="font-bold mb-4 text-gray-200">Legal</h4>
-            <ul className="space-y-2 text-sm text-gray-400">
-              <li><a href="#" className="hover:text-brand-green transition-colors">Política de Privacidade</a></li>
-              <li><a href="#" className="hover:text-brand-green transition-colors">Termos de Uso</a></li>
-              <li><a href="#" className="hover:text-brand-green transition-colors">Certificações ANVISA</a></li>
-              <li><a href="#" className="hover:text-brand-green transition-colors">Trabalhe Conosco</a></li>
+            <h4 className="text-[10px] font-black uppercase tracking-widest text-white mb-6">Legal</h4>
+            <ul className="space-y-4 text-sm text-gray-400">
+              {['Política de Privacidade', 'Termos de Uso', 'Certificações ANVISA', 'Trabalhe Conosco'].map(l => (
+                <li key={l}><a href="#" className="hover:text-brand-green transition-colors">{l}</a></li>
+              ))}
             </ul>
           </div>
         </div>

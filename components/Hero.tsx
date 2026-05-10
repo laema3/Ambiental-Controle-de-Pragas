@@ -71,25 +71,25 @@ export const Hero: React.FC<HeroProps> = ({ backgroundImage, title }) => {
             Líder em Dedetização Sustentável
           </div>
           
-          <h1 className="text-4xl md:text-6xl font-bold text-white leading-tight mb-6 drop-shadow-lg">
+          <h1 className="text-5xl md:text-7xl font-black text-white leading-[0.9] mb-8 drop-shadow-lg tracking-tighter">
             {renderTitle(title || "")}
           </h1>
           
-          <p className="text-xl text-gray-100 mb-8 max-w-2xl leading-relaxed drop-shadow-md font-medium">
+          <p className="text-lg md:text-xl text-gray-200 mb-10 max-w-2xl leading-relaxed drop-shadow-md font-medium">
             Controle de pragas com tecnologia avançada e respeito ao meio ambiente. 
             Soluções definitivas para residências, comércios e indústrias com atendimento 24 horas.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-4 mb-12">
+          <div className="flex flex-col sm:flex-row gap-4 mb-16">
             <button 
               onClick={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })}
-              className="px-8 py-4 bg-brand-green hover:bg-brand-dark text-white font-bold rounded-lg shadow-lg hover:shadow-brand-green/20 transition-all transform hover:-translate-y-1"
+              className="px-10 py-5 bg-brand-green hover:bg-brand-dark text-white font-black rounded-2xl shadow-xl hover:shadow-brand-green/20 transition-all transform hover:-translate-y-1 uppercase tracking-widest text-xs"
             >
               Solicitar Orçamento Grátis
             </button>
             <button 
               onClick={() => document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' })}
-              className="px-8 py-4 bg-white/20 hover:bg-white/30 text-white font-semibold rounded-lg backdrop-blur-sm transition-all border border-white/30 shadow-sm"
+              className="px-10 py-5 bg-white/10 hover:bg-white/20 text-white font-black rounded-2xl backdrop-blur-sm transition-all border border-white/20 shadow-sm uppercase tracking-widest text-xs"
             >
               Conhecer Serviços
             </button>
