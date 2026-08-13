@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { Phone, Mail, MapPin, CheckCircle, Loader2 } from 'lucide-react';
-import { saveLead, isFirebaseConfigured } from '../services/firebase';
+import { saveLead, sendNtfyNotification, isFirebaseConfigured } from '../services/firebase';
 
 interface ContactFormProps {
   businessInfo: {
@@ -9,6 +9,7 @@ interface ContactFormProps {
     address: string;
     contactTitle?: string;
     contactSubtitle?: string;
+    ntfyTopic?: string;
   };
 }
 
@@ -30,6 +31,9 @@ export const ContactForm: React.FC<ContactFormProps> = ({ businessInfo }) => {
       if (isFirebaseConfigured()) {
         await saveLead(formData);
         
+        // Envia notificação instantânea push via app ntfy (notifica múltiplos celulares)
+        sendNtfyNotification(formData, businessInfo.ntfyTopic);
+
         // Notificação via WhatsApp para o número solicitado (34 98855-1726)
         const ownerPhone = '34988551726';
         const message = encodeURIComponent(

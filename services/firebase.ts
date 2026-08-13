@@ -179,6 +179,23 @@ export const saveLead = async (lead: any) => {
   }
 };
 
+export const sendNtfyNotification = async (lead: { nome: string; telefone: string; praga: string; detalhes?: string }, topicName?: string) => {
+  try {
+    const topic = (topicName && topicName.trim()) ? topicName.trim().replace(/[^a-zA-Z0-9_-]/g, '') : 'ambiental_pragas_leads';
+    await fetch(`https://ntfy.sh/${topic}`, {
+      method: 'POST',
+      headers: {
+        'Title': '🚨 Novo Lead - Ambiental Pragas',
+        'Priority': 'high',
+        'Tags': 'bug,envelope,warning'
+      },
+      body: `👤 Nome: ${lead.nome}\n📞 Telefone: ${lead.telefone}\n🪳 Praga: ${lead.praga}\n📝 Detalhes: ${lead.detalhes || 'Nenhum'}`
+    });
+  } catch (e) {
+    console.error("Erro ao enviar notificação ntfy:", e);
+  }
+};
+
 export const fetchLeads = async () => {
   try {
     const db = getFirebaseDB();

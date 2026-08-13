@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   X, Save, Lock, LayoutDashboard, Inbox, Image as ImageIcon, 
   Flame, Phone, Trash2, CircleDot, Loader2, AlertTriangle,
-  User, Key, LogOut, CheckCircle2, Plus, Pencil, PlusCircle, Clock, Check
+  User, Key, LogOut, CheckCircle2, Plus, Pencil, PlusCircle, Clock, Check, Bell, Send
 } from 'lucide-react';
 import { 
   fetchLeads, 
@@ -23,7 +23,8 @@ import {
   saveAuthorizedEmails,
   fetchServices,
   saveService,
-  deleteService
+  deleteService,
+  sendNtfyNotification
 } from '../services/firebase';
 import { User as FirebaseUser } from 'firebase/auth';
 
@@ -106,8 +107,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     googleAdsId: '',
     googleAnalyticsId: '',
     googleTagManagerId: '',
-    facebookPixelId: ''
+    facebookPixelId: '',
+    ntfyTopic: 'ambiental_pragas_leads'
   });
+
+  const handleSendTestNotification = async () => {
+    try {
+      const topic = businessInfo.ntfyTopic || 'ambiental_pragas_leads';
+      await sendNtfyNotification({
+        nome: 'Cliente de Teste',
+        telefone: '(34) 99999-9999',
+        praga: 'Dedetização Geral (Teste)',
+        detalhes: 'Esta é uma notificação de teste enviada a partir do painel de controle.'
+      }, topic);
+      alert(`Notificação de teste enviada com sucesso para o tópico "${topic}"! Verifique seu app ntfy.`);
+    } catch (err) {
+      alert("Erro ao enviar notificação de teste.");
+    }
+  };
 
   useEffect(() => {
     if (initialBusinessInfo) {
@@ -1238,6 +1255,66 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 onChange={e => setBusinessInfo({...businessInfo, facebookPixelId: e.target.value})} 
                                 placeholder="XXXXXXXXXXXXXXX"
                               />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-6 md:col-span-2 pt-6 border-t border-slate-50">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <h3 className="text-lg font-black text-brand-blue uppercase tracking-tighter flex items-center gap-2">
+                                <Bell size={20} className="text-brand-green" /> Notificações Push no Celular (ntfy)
+                              </h3>
+                              <p className="text-xs text-slate-400 font-medium mt-1">
+                                Receba alertas instantâneos em múltiplos celulares (com som/vibração) sempre que um orçamento for solicitado.
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="bg-slate-50 p-6 rounded-2xl border border-slate-100 space-y-4">
+                            <div className="space-y-2">
+                              <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">
+                                Nome do Tópico ntfy
+                              </label>
+                              <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+                                <div className="relative flex-1">
+                                  <input 
+                                    className="w-full px-6 py-4 bg-white rounded-2xl border border-slate-200 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold text-sm" 
+                                    value={businessInfo.ntfyTopic || 'ambiental_pragas_leads'} 
+                                    onChange={e => setBusinessInfo({...businessInfo, ntfyTopic: e.target.value})} 
+                                    placeholder="ex: ambiental_pragas_leads"
+                                  />
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={handleSendTestNotification}
+                                  className="px-6 py-4 bg-brand-blue text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-brand-blue/90 transition-all flex items-center justify-center gap-2 shrink-0 shadow-md"
+                                >
+                                  <Send size={14} /> Enviar Teste
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="bg-white p-5 rounded-xl border border-slate-200 space-y-3 text-xs text-slate-600">
+                              <h4 className="font-bold text-slate-900 flex items-center gap-2">
+                                📱 Como receber em 2 (ou mais) celulares ao mesmo tempo:
+                              </h4>
+                              <ol className="list-decimal list-inside space-y-1 text-slate-600 font-medium leading-relaxed">
+                                <li>Instale o aplicativo gratuito <strong>ntfy</strong> na Google Play Store (Android) ou App Store (iPhone) nos celulares da equipe.</li>
+                                <li>Abra o app <strong>ntfy</strong> em cada celular e toque em <strong>+ (Inscrever-se no tópico)</strong>.</li>
+                                <li>Digite o nome exato do tópico: <strong className="text-brand-green font-mono bg-brand-green/10 px-2 py-0.5 rounded">{businessInfo.ntfyTopic || 'ambiental_pragas_leads'}</strong></li>
+                                <li>Pronto! Todos os celulares inscritos receberão uma notificação com o nome, telefone e praga no instante em que o cliente preencher o formulário.</li>
+                              </ol>
+                              <div className="pt-2 border-t border-slate-100">
+                                <a 
+                                  href={`https://ntfy.sh/${businessInfo.ntfyTopic || 'ambiental_pragas_leads'}`} 
+                                  target="_blank" 
+                                  rel="noopener noreferrer"
+                                  className="text-brand-blue font-bold hover:underline flex items-center gap-1 text-[11px]"
+                                >
+                                  🔗 Ver mensagens e canal no ntfy.sh/{businessInfo.ntfyTopic || 'ambiental_pragas_leads'}
+                                </a>
+                              </div>
                             </div>
                           </div>
                         </div>
