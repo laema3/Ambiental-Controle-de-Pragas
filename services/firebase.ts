@@ -185,11 +185,11 @@ export const sendNtfyNotification = async (lead: { nome: string; telefone: strin
     await fetch(`https://ntfy.sh/${topic}`, {
       method: 'POST',
       headers: {
-        'Title': '🚨 Novo Lead - Ambiental Pragas',
+        'Title': 'Novo Lead - Ambiental Pragas',
         'Priority': 'high',
-        'Tags': 'bug,envelope,warning'
+        'Tags': 'rotating_light,bug,envelope'
       },
-      body: `👤 Nome: ${lead.nome}\n📞 Telefone: ${lead.telefone}\n🪳 Praga: ${lead.praga}\n📝 Detalhes: ${lead.detalhes || 'Nenhum'}`
+      body: `Nome: ${lead.nome}\nTelefone: ${lead.telefone}\nPraga: ${lead.praga}\nDetalhes: ${lead.detalhes || 'Nenhum'}`
     });
   } catch (e) {
     console.error("Erro ao enviar notificação ntfy:", e);
