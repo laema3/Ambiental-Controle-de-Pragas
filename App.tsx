@@ -33,7 +33,8 @@ function App() {
     footerDescription: "",
     contactTitle: "",
     contactSubtitle: "",
-    logoUrl: "",
+    logoUrl: "/logo-ambiental.png",
+    faviconUrl: "",
     heroTitle: "Em Uberaba, a AMBIENTAL CONTROLE DE PRAGAS, garante proteção invisível, *segurança total* para seu ambiente.",
     aboutTitle: "",
     aboutDescription: "",
@@ -132,17 +133,39 @@ function App() {
   }, [businessInfo.facebookPixelId]);
 
   useEffect(() => {
-    if (businessInfo.logoUrl) {
-      // Update Favicon
-      let link: HTMLLinkElement | null = document.querySelector("link[rel*='icon']");
-      if (!link) {
-        link = document.createElement('link');
-        link.rel = 'shortcut icon';
-        document.head.appendChild(link);
+    const customFavicon = businessInfo.faviconUrl?.trim();
+    const rawLogo = businessInfo.logoUrl?.trim();
+    const isDefaultLogo =
+      !rawLogo ||
+      rawLogo === '/logo-ambiental.png' ||
+      rawLogo.includes('lh3.googleusercontent.com/-xI3AtwESpbQ/AAAAAAAAAAI/AAAAAAAAAAA/61HwJLwP6qo');
+
+    const targetIcon = customFavicon || (!isDefaultLogo ? rawLogo : '');
+
+    if (targetIcon) {
+      document.querySelectorAll("link[rel='icon'], link[rel='shortcut icon'], link[rel='apple-touch-icon']").forEach(el => el.remove());
+
+      const iconLink = document.createElement('link');
+      iconLink.rel = 'icon';
+      iconLink.href = targetIcon;
+      document.head.appendChild(iconLink);
+
+      const shortcutLink = document.createElement('link');
+      shortcutLink.rel = 'shortcut icon';
+      shortcutLink.href = targetIcon;
+      document.head.appendChild(shortcutLink);
+
+      const appleLink = document.createElement('link');
+      appleLink.rel = 'apple-touch-icon';
+      appleLink.href = targetIcon;
+      document.head.appendChild(appleLink);
+
+      const ogImage = document.querySelector("meta[property='og:image']");
+      if (ogImage) {
+        ogImage.setAttribute('content', targetIcon);
       }
-      link.href = businessInfo.logoUrl;
     }
-  }, [businessInfo.logoUrl]);
+  }, [businessInfo.logoUrl, businessInfo.faviconUrl]);
 
   useEffect(() => {
     window.scrollTo(0, 0);

@@ -61,6 +61,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [dbError, setDbError] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingFavicon, setUploadingFavicon] = useState(false);
   const [uploadingHero, setUploadingHero] = useState(false);
   const [uploadingAboutImage, setUploadingAboutImage] = useState(false);
   const [uploadingRegionsImage, setUploadingRegionsImage] = useState(false);
@@ -96,6 +97,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     contactTitle: '',
     contactSubtitle: '',
     logoUrl: '',
+    faviconUrl: '',
     heroTitle: '',
     aboutTitle: '',
     aboutDescription: '',
@@ -360,6 +362,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         alert("Erro no upload. Verifique as permissões de CORS no Firebase Storage.");
       }
       setUploadingLogo(false);
+    }
+  };
+
+  const handleFaviconUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setUploadingFavicon(true);
+      const file = e.target.files[0];
+      const path = `favicons/${Date.now()}_${file.name}`;
+      const url = await uploadImage(file, path);
+
+      if (url) {
+        setBusinessInfo(prev => ({ ...prev, faviconUrl: url }));
+      } else {
+        alert("Erro no upload. Verifique as permissões de CORS no Firebase Storage.");
+      }
+      setUploadingFavicon(false);
     }
   };
 
@@ -968,7 +986,59 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               </div>
                             )}
                           </div>
-                          <p className="text-[10px] text-slate-400 ml-1">Recomendado: Imagem PNG com fundo transparente.</p>
+                          <p className="text-[10px] text-slate-400 ml-1">Recomendado: Imagem PNG com fundo transparente. Também é usada automaticamente como Favicon caso nenhum ícone específico seja enviado abaixo.</p>
+                        </div>
+
+                        <div className="space-y-4 md:col-span-2">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Favicon (Ícone da Aba e URL - Opcional)</label>
+                          <div className="flex gap-4 items-center">
+                            <div className="flex-1 relative">
+                                <input 
+                                  type="file" 
+                                  accept="image/*" 
+                                  onChange={handleFaviconUpload}
+                                  className="hidden"
+                                  id="favicon-upload"
+                                  disabled={uploadingFavicon}
+                                />
+                                <label 
+                                  htmlFor="favicon-upload"
+                                  className={`w-full flex items-center justify-center gap-3 px-6 py-4 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 cursor-pointer hover:border-brand-green hover:bg-brand-green/5 transition-all group ${uploadingFavicon ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                >
+                                  {uploadingFavicon ? (
+                                    <Loader2 size={20} className="animate-spin text-brand-green" />
+                                  ) : (
+                                    <ImageIcon size={20} className="text-slate-400 group-hover:text-brand-green" />
+                                  )}
+                                  <span className="text-xs font-bold text-slate-500 group-hover:text-brand-green uppercase tracking-widest">
+                                    {uploadingFavicon ? 'Enviando...' : 'Upload do Favicon'}
+                                  </span>
+                                </label>
+                            </div>
+                            
+                            <div className="flex-[2]">
+                              <input 
+                                className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold text-xs" 
+                                value={businessInfo.faviconUrl || ''} 
+                                onChange={e => setBusinessInfo({...businessInfo, faviconUrl: e.target.value})} 
+                                placeholder="Deixe vazio para usar a logomarca padrão da empresa..."
+                              />
+                            </div>
+
+                            <div className="w-16 h-16 bg-slate-100 rounded-2xl border border-slate-200 flex items-center justify-center p-2 relative group shrink-0">
+                              <img src={businessInfo.faviconUrl || '/favicon-32x32.png'} alt="Favicon Preview" className="w-8 h-8 object-contain" />
+                              {businessInfo.faviconUrl && (
+                                <button 
+                                  type="button"
+                                  onClick={() => setBusinessInfo({...businessInfo, faviconUrl: ''})}
+                                  className="absolute -top-2 -right-2 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                                >
+                                  <X size={12} />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-slate-400 ml-1">Atualmente configurado com o ícone da logomarca da Ambiental. Se desejar trocar no futuro, faça upload de uma imagem quadrada (PNG/ICO).</p>
                         </div>
 
                         <div className="space-y-4 md:col-span-2 pt-6 border-t border-slate-50">

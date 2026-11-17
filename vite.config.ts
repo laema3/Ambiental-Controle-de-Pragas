@@ -15,7 +15,10 @@ export default defineConfig(({ mode }) => {
         VitePWA({
           registerType: 'autoUpdate',
           injectRegister: null, // We are registering manually in index.tsx
-          includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
+          workbox: {
+            maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          },
+          includeAssets: ['favicon.ico', 'favicon-32x32.png', 'favicon-16x16.png', 'apple-touch-icon.png', 'logo-ambiental.png'],
           manifest: {
             name: 'Ambiental Controle de Pragas',
             short_name: 'Ambiental',
@@ -25,14 +28,15 @@ export default defineConfig(({ mode }) => {
             display: 'standalone',
             icons: [
               {
-                src: 'https://images.unsplash.com/photo-1558449028-b53a39d100fc?q=80&w=192&auto=format&fit=crop', // Placeholder icon
+                src: '/pwa-192x192.png',
                 sizes: '192x192',
                 type: 'image/png'
               },
               {
-                src: 'https://images.unsplash.com/photo-1558449028-b53a39d100fc?q=80&w=512&auto=format&fit=crop', // Placeholder icon
+                src: '/pwa-512x512.png',
                 sizes: '512x512',
-                type: 'image/png'
+                type: 'image/png',
+                purpose: 'any maskable'
               }
             ]
           }
