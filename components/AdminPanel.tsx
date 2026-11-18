@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   X, Save, Lock, LayoutDashboard, Inbox, Image as ImageIcon, 
   Flame, Phone, Trash2, CircleDot, Loader2, AlertTriangle,
-  User, Key, LogOut, CheckCircle2, Plus, Pencil, PlusCircle, Clock, Check, Bell, Send
+  User, Key, LogOut, CheckCircle2, Plus, Pencil, PlusCircle, Clock, Check, Bell, Send, MessageSquare
 } from 'lucide-react';
 import { 
   fetchLeads, 
@@ -24,7 +24,9 @@ import {
   fetchServices,
   saveService,
   deleteService,
-  sendNtfyNotification
+  sendNtfyNotification,
+  fetchClientTickets,
+  updateClientTicketStatus
 } from '../services/firebase';
 import { User as FirebaseUser } from 'firebase/auth';
 
@@ -80,6 +82,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [authEmailSaving, setAuthEmailSaving] = useState(false);
   
   const [leads, setLeads] = useState<any[]>([]);
+  const [clientTickets, setClientTickets] = useState<any[]>([]);
   const [selectedLead, setSelectedLead] = useState<any>(null);
   const [services, setServices] = useState<any[]>([]);
   const [editingService, setEditingService] = useState<any>(null);
@@ -180,15 +183,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         return;
       }
 
-      const [info, leadsData, servicesData] = await Promise.all([
+      const [info, leadsData, servicesData, ticketsData] = await Promise.all([
         getBusinessInfo().catch(() => null),
         (activeTab === 'leads' || activeTab === 'dashboard') ? fetchLeads().catch(() => []) : Promise.resolve([]),
-        (activeTab === 'services' || activeTab === 'dashboard') ? fetchServices().catch(() => []) : Promise.resolve([])
+        (activeTab === 'services' || activeTab === 'dashboard') ? fetchServices().catch(() => []) : Promise.resolve([]),
+        (activeTab === 'tickets' || activeTab === 'dashboard') ? fetchClientTickets().catch(() => []) : Promise.resolve([])
       ]);
 
       if (info) setBusinessInfo(prev => ({ ...prev, ...info }));
       if (leadsData) setLeads(leadsData);
       if (servicesData) setServices(servicesData);
+      if (ticketsData) setClientTickets(ticketsData);
 
     } catch (e) {
       console.error("Erro no carregamento administrativo:", e);
@@ -196,6 +201,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleUpdateTicketStatus = async (id: string, status: string) => {
+    await updateClientTicketStatus(id, status);
+    loadInitialData();
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -592,6 +602,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 {[
                   { id: 'dashboard', icon: LayoutDashboard, label: 'Resumo' },
                   { id: 'leads', icon: Inbox, label: 'Leads de Orçamentos' },
+                  { id: 'tickets', icon: MessageSquare, label: 'Chamados de Clientes' },
                   { id: 'services', icon: Flame, label: 'Serviços' },
                   { id: 'contact', icon: Phone, label: 'Informações do Site' }
                 ].map((item) => (
@@ -805,6 +816,87 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 <td colSpan={3} className="px-10 py-24 text-center">
                                   <Inbox size={48} className="mx-auto text-slate-200 mb-4" />
                                   <p className="font-black text-slate-300 uppercase tracking-[0.2em] text-xs">Caixa de entrada vazia</p>
+                                </td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeTab === 'tickets' && (
+                    <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-xl overflow-hidden">
+                      <div className="p-8 border-b border-slate-100 flex justify-between items-center">
+                        <div>
+                          <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">Chamados Abertos por Clientes</h3>
+                          <p className="text-xs text-slate-400 mt-1">Gerencie solicitações de serviços e assistência técnica enviadas pelo app do cliente.</p>
+                        </div>
+                        <span className="bg-brand-green/10 text-brand-green px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-wider">
+                          {clientTickets.length} Chamados
+                        </span>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left">
+                          <thead className="bg-slate-50 border-b border-slate-100">
+                            <tr>
+                              <th className="px-10 py-6 text-[10px] font-black uppercase text-slate-400 tracking-widest">Cliente / Contato</th>
+                              <th className="px-10 py-6 text-[10px] font-black uppercase text-slate-400 tracking-widest">Serviço / Assunto</th>
+                              <th className="px-10 py-6 text-[10px] font-black uppercase text-slate-400 tracking-widest">Status</th>
+                              <th className="px-10 py-6 text-[10px] font-black uppercase text-slate-400 tracking-widest text-right">Alterar Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-50">
+                            {clientTickets.length > 0 ? clientTickets.map(t => (
+                              <tr key={t.id} className="hover:bg-slate-50/50 transition-all">
+                                <td className="px-10 py-6">
+                                  <div className="font-bold text-slate-900">{t.name}</div>
+                                  <div className="text-xs text-slate-500">{t.email}</div>
+                                  <div className="text-[10px] text-brand-green font-black uppercase tracking-widest mt-1">{t.phone}</div>
+                                </td>
+                                <td className="px-10 py-6">
+                                  <span className="px-3 py-1 bg-brand-green/10 text-brand-green rounded-full text-[10px] font-black uppercase tracking-wider inline-block mb-1">
+                                    {t.serviceType}
+                                  </span>
+                                  <div className="font-black text-slate-900 text-sm mt-1">{t.subject}</div>
+                                  <p className="text-xs text-slate-500 mt-1 max-w-sm">{t.description}</p>
+                                </td>
+                                <td className="px-10 py-6">
+                                  <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
+                                    t.status === 'Aberto' ? 'bg-amber-100 text-amber-800' :
+                                    t.status === 'Em Andamento' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'
+                                  }`}>
+                                    {t.status || 'Aberto'}
+                                  </span>
+                                </td>
+                                <td className="px-10 py-6 text-right">
+                                  <div className="flex justify-end gap-2">
+                                    <button 
+                                      onClick={() => handleUpdateTicketStatus(t.id, 'Aberto')}
+                                      className={`px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-colors ${t.status === 'Aberto' ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-600'}`}
+                                    >
+                                      Aberto
+                                    </button>
+                                    <button 
+                                      onClick={() => handleUpdateTicketStatus(t.id, 'Em Andamento')}
+                                      className={`px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-colors ${t.status === 'Em Andamento' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'}`}
+                                    >
+                                      Em Andamento
+                                    </button>
+                                    <button 
+                                      onClick={() => handleUpdateTicketStatus(t.id, 'Concluído')}
+                                      className={`px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-colors ${t.status === 'Concluído' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}`}
+                                    >
+                                      Concluído
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            )) : (
+                              <tr>
+                                <td colSpan={4} className="px-10 py-24 text-center">
+                                  <MessageSquare size={48} className="mx-auto text-slate-200 mb-4" />
+                                  <p className="font-black text-slate-300 uppercase tracking-[0.2em] text-xs">Nenhum chamado de cliente cadastrado</p>
                                 </td>
                               </tr>
                             )}
