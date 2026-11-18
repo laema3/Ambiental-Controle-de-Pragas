@@ -12,6 +12,7 @@ import { WhatsAppFloat } from './components/WhatsAppFloat';
 import { Settings, Rat } from 'lucide-react';
 import { AdminPanel } from './components/AdminPanel';
 import { ChatBot } from './components/ChatBot';
+import { ClientPortal } from './components/ClientPortal';
 import { getBannerSettings, isFirebaseConfigured, getBusinessInfo } from './services/firebase';
 
 function App() {
@@ -19,6 +20,7 @@ function App() {
     "https://images.unsplash.com/photo-1558449028-b53a39d100fc?q=80&w=1974&auto=format&fit=crop"
   ]);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [isClientPortalOpen, setIsClientPortalOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0); 
   const [isLoadingScreen, setIsLoadingScreen] = useState(true);
   const [businessInfo, setBusinessInfo] = useState({
@@ -215,7 +217,11 @@ function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 relative">
-      <Navbar businessInfo={businessInfo} logoUrl={businessInfo.logoUrl} />
+      <Navbar 
+        businessInfo={businessInfo} 
+        logoUrl={businessInfo.logoUrl} 
+        onOpenClientPortal={() => setIsClientPortalOpen(true)}
+      />
       
       <button 
         onClick={() => setIsAdminOpen(true)}
@@ -255,6 +261,12 @@ function App() {
         onUpdateHeroImage={setHeroImage}
         onUpdateBusinessInfo={setBusinessInfo}
         initialBusinessInfo={businessInfo}
+      />
+
+      <ClientPortal 
+        isOpen={isClientPortalOpen}
+        onClose={() => setIsClientPortalOpen(false)}
+        businessInfo={businessInfo}
       />
       
       <WhatsAppFloat whatsapp={businessInfo.whatsapp} />

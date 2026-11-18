@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Menu, X, Phone, Home, Shield, Info, MessageSquare, Briefcase } from 'lucide-react';
 
@@ -11,9 +10,10 @@ interface NavbarProps {
     status?: string;
   };
   logoUrl?: string;
+  onOpenClientPortal: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ businessInfo, logoUrl }) => {
+export const Navbar: React.FC<NavbarProps> = ({ businessInfo, logoUrl, onOpenClientPortal }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -89,7 +89,7 @@ export const Navbar: React.FC<NavbarProps> = ({ businessInfo, logoUrl }) => {
           </div>
 
           {/* Desktop Nav */}
-          <div className="hidden md:flex items-center space-x-10">
+          <div className="hidden md:flex items-center space-x-8">
             {navLinks.map((link) => (
               <a
                 key={link.name}
@@ -98,13 +98,20 @@ export const Navbar: React.FC<NavbarProps> = ({ businessInfo, logoUrl }) => {
                   e.preventDefault();
                   handleNavClick(link.href);
                 }}
-                className="flex items-center gap-3 text-gray-300 hover:text-brand-green transition-all text-[11px] font-black uppercase tracking-[0.2em] group"
+                className="flex items-center gap-2 text-gray-300 hover:text-brand-green transition-all text-[11px] font-black uppercase tracking-[0.2em] group"
               >
                 <span className="text-brand-green/50 group-hover:text-brand-green transition-colors">{link.icon}</span>
                 {link.name}
               </a>
             ))}
             
+            <button
+              onClick={onOpenClientPortal}
+              className="flex items-center gap-2 px-5 py-3.5 bg-white/10 hover:bg-white/20 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all border border-white/10 shadow-lg"
+            >
+              <Shield size={16} className="text-brand-green" /> Portal do Cliente
+            </button>
+
             <a 
               href={`https://wa.me/55${businessInfo.whatsapp.replace(/\D/g, '')}`}
               target="_blank"
@@ -135,17 +142,29 @@ export const Navbar: React.FC<NavbarProps> = ({ businessInfo, logoUrl }) => {
                 e.preventDefault();
                 handleNavClick(link.href);
               }}
-              className="flex items-center gap-6 p-7 rounded-[2rem] bg-white/5 text-white font-black uppercase tracking-[0.2em] text-xs hover:bg-brand-green/20 transition-all border border-white/5 shadow-lg"
+              className="flex items-center gap-6 p-6 rounded-[2rem] bg-white/5 text-white font-black uppercase tracking-[0.2em] text-xs hover:bg-brand-green/20 transition-all border border-white/5 shadow-lg"
             >
               <div className="text-brand-green bg-brand-green/10 p-3 rounded-2xl">{link.icon}</div>
               {link.name}
             </a>
           ))}
+
+          <button
+            onClick={() => {
+              setIsMenuOpen(false);
+              onOpenClientPortal();
+            }}
+            className="flex items-center gap-6 p-6 rounded-[2rem] bg-brand-green/20 text-white font-black uppercase tracking-[0.2em] text-xs hover:bg-brand-green/35 transition-all border border-brand-green/30 shadow-lg text-left"
+          >
+            <div className="text-brand-green bg-brand-green/20 p-3 rounded-2xl"><Shield size={18} /></div>
+            Portal do Cliente / App
+          </button>
+
           <div className="mt-auto">
              <a 
                 href={`https://wa.me/55${businessInfo.whatsapp.replace(/\D/g, '')}`}
                 onClick={handleWhatsAppClick}
-                className="flex items-center justify-center gap-4 w-full py-7 bg-brand-green text-white rounded-[2rem] font-black uppercase tracking-widest text-[10px] shadow-2xl"
+                className="flex items-center justify-center gap-4 w-full py-6 bg-brand-green text-white rounded-[2rem] font-black uppercase tracking-widest text-[10px] shadow-2xl"
               >
                 <Phone size={20} /> Falar com Especialista
               </a>

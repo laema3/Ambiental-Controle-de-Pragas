@@ -209,6 +209,76 @@ export const fetchLeads = async () => {
   }
 };
 
+export const saveClientTicket = async (ticket: any) => {
+  try {
+    const db = getFirebaseDB();
+    if (!db) return null;
+    const docRef = await addDoc(collection(db, "client_tickets"), {
+      ...ticket,
+      status: 'Aberto',
+      created_at: new Date().toISOString()
+    });
+    return docRef.id;
+  } catch (e) {
+    console.error("Erro ao salvar chamado:", e);
+    return null;
+  }
+};
+
+export const fetchClientTickets = async (clientEmail?: string) => {
+  try {
+    const db = getFirebaseDB();
+    if (!db) return [];
+    const q = query(collection(db, "client_tickets"), orderBy("created_at", "desc"));
+    const querySnapshot = await getDocs(q);
+    const tickets = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    if (clientEmail) {
+      return tickets.filter((t: any) => t.email?.toLowerCase() === clientEmail.toLowerCase());
+    }
+    return tickets;
+  } catch (e) {
+    console.error("Erro ao buscar chamados:", e);
+    return [];
+  }
+};
+
+export const updateClientTicketStatus = async (id: string, status: string) => {
+  try {
+    const db = getFirebaseDB();
+    if (!db) return;
+    await updateDoc(doc(db, "client_tickets", id), { status });
+  } catch (e) {
+    console.error("Erro ao atualizar status do chamado:", e);
+  }
+};
+
+export const saveClientReview = async (review: any) => {
+  try {
+    const db = getFirebaseDB();
+    if (!db) return null;
+    const docRef = await addDoc(collection(db, "client_reviews"), {
+      ...review,
+      created_at: new Date().toISOString()
+    });
+    return docRef.id;
+  } catch (e) {
+    console.error("Erro ao salvar avaliação:", e);
+    return null;
+  }
+};
+
+export const fetchClientReviews = async () => {
+  try {
+    const db = getFirebaseDB();
+    if (!db) return [];
+    const querySnapshot = await getDocs(collection(db, "client_reviews"));
+    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+  } catch (e) {
+    console.error("Erro ao buscar avaliações:", e);
+    return [];
+  }
+};
+
 export const updateLeadStatus = async (id: string, status: string) => {
   try {
     const db = getFirebaseDB();
