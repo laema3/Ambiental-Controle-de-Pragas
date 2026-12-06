@@ -1,6 +1,8 @@
 
 import React from 'react';
 import { Facebook, Instagram, Linkedin, MapPin, Phone } from 'lucide-react';
+import { ServiceItem } from '../types';
+import { getServiceSlug, getServiceRouteHash } from '../utils/serviceCatalog';
 
 interface FooterProps {
   businessInfo: {
@@ -14,15 +16,28 @@ interface FooterProps {
     footerDescription?: string;
   };
   logoUrl?: string;
+  services?: ServiceItem[];
+  onSelectService?: (slug: string) => void;
+  onNavigateHome?: (sectionId?: string) => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ businessInfo, logoUrl }) => {
+export const Footer: React.FC<FooterProps> = ({
+  businessInfo,
+  logoUrl,
+  services = [],
+  onSelectService,
+  onNavigateHome
+}) => {
   return (
     <footer className="bg-brand-blue text-white py-12 border-t border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           <div className="col-span-1 md:col-span-2">
-            <div className="flex items-center gap-4 mb-4">
+            <button
+              type="button"
+              onClick={() => onNavigateHome?.()}
+              className="flex items-center gap-4 mb-4 text-left"
+            >
               {logoUrl ? (
                 <img src={logoUrl} alt="Ambiental Logo" className="h-12 object-contain w-fit" />
               ) : (
@@ -35,7 +50,7 @@ export const Footer: React.FC<FooterProps> = ({ businessInfo, logoUrl }) => {
                   </span>
                 </div>
               )}
-            </div>
+            </button>
             <p className="text-gray-400 text-sm max-w-sm mb-6">
               {businessInfo.footerDescription || "Soluções modernas em controle de pragas urbanas. Tecnologia, segurança e sustentabilidade para proteger o que é importante para você."}
             </p>
@@ -96,26 +111,67 @@ export const Footer: React.FC<FooterProps> = ({ businessInfo, logoUrl }) => {
           
           <div>
             <h4 className="text-[10px] font-black uppercase tracking-widest text-white mb-6">Serviços</h4>
-            <ul className="space-y-4 text-sm text-gray-400">
-              {['Descupinização', 'Desratização', 'Desinsetização', 'Controle de Pombos', 'Limpeza de Caixa d\'Água'].map(s => (
-                <li key={s}><a href="#services" className="hover:text-brand-green transition-colors">{s}</a></li>
-              ))}
+            <ul className="space-y-3 text-sm text-gray-400">
+              {services.length > 0 ? (
+                services.map(service => {
+                  const slug = getServiceSlug(service);
+                  return (
+                    <li key={service.id}>
+                      <a
+                        href={getServiceRouteHash(slug)}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          if (onSelectService) {
+                            onSelectService(slug);
+                          } else {
+                            window.location.hash = getServiceRouteHash(slug);
+                          }
+                        }}
+                        className="hover:text-brand-green transition-colors"
+                      >
+                        {service.title}
+                      </a>
+                    </li>
+                  );
+                })
+              ) : (
+                ['Dedetização', 'Descupinização', 'Desratização', 'Desinsetização', 'Limpeza de Caixa d\'Água', 'Sanitização', 'Desentupimento', 'Dengue'].map(s => (
+                  <li key={s}><a href="#services" className="hover:text-brand-green transition-colors">{s}</a></li>
+                ))
+              )}
             </ul>
           </div>
 
           <div>
-            <h4 className="text-[10px] font-black uppercase tracking-widest text-white mb-6">Legal</h4>
-            <ul className="space-y-4 text-sm text-gray-400">
-              {['Política de Privacidade', 'Termos de Uso', 'Certificações ANVISA', 'Trabalhe Conosco'].map(l => (
-                <li key={l}><a href="#" className="hover:text-brand-green transition-colors">{l}</a></li>
-              ))}
+            <h4 className="text-[10px] font-black uppercase tracking-widest text-white mb-6">Institucional</h4>
+            <ul className="space-y-3 text-sm text-gray-400">
+              <li>
+                <button type="button" onClick={() => onNavigateHome?.('about')} className="hover:text-brand-green transition-colors">
+                  Sobre a Ambiental
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => onNavigateHome?.('regions')} className="hover:text-brand-green transition-colors">
+                  Regiões Atendidas
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => onNavigateHome?.('services')} className="hover:text-brand-green transition-colors">
+                  Todas as Especialidades
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => onNavigateHome?.('contact')} className="hover:text-brand-green transition-colors">
+                  Solicitar Orçamento
+                </button>
+              </li>
             </ul>
           </div>
         </div>
         
         <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center text-xs text-gray-500">
           <p>© {new Date().getFullYear()} Ambiental Controle de Pragas. Todos os direitos reservados.</p>
-          <p className="mt-2 md:mt-0">Desenvolvido com tecnologia React & AI.</p>
+          <p className="mt-2 md:mt-0">Uberaba e Triângulo Mineiro · Licenciada pela Vigilância Sanitária</p>
         </div>
       </div>
     </footer>

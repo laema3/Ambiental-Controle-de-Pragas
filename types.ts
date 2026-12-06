@@ -3,8 +3,24 @@ import React from 'react';
 export interface ServiceItem {
   id: string;
   title: string;
+  slug?: string;
   description: string;
-  icon: React.ReactNode;
+  longDescription?: string;
+  subtitle?: string;
+  benefits?: string[];
+  targetPests?: string[];
+  heroImageUrl?: string;
+  iconName?: string;
+  iconCustomUrl?: string;
+  categoryId?: string;
+  isDefaultFallback?: boolean;
+  icon?: React.ReactNode;
+}
+
+export interface CategoryRecord {
+  id: string;
+  name: string;
+  slug?: string;
 }
 
 export interface Testimonial {
@@ -28,15 +44,4 @@ declare global {
     dataLayer: any[];
     gtag: (...args: any[]) => void;
   }
-}
-
-declare module 'virtual:pwa-register' {
-  export type RegisterSWOptions = {
-    onNeedRefresh?: () => void
-    onOfflineReady?: () => void
-    onRegistered?: (registration: ServiceWorkerRegistration | undefined) => void
-    onRegisterError?: (error: any) => void
-  }
-
-  export function registerSW(options?: RegisterSWOptions): (reloadPage?: boolean) => Promise<void>
 }

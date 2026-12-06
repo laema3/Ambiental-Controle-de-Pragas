@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { Services } from './components/Services';
@@ -9,11 +9,31 @@ import { Testimonials } from './components/Testimonials';
 import { ContactForm } from './components/ContactForm';
 import { Footer } from './components/Footer';
 import { WhatsAppFloat } from './components/WhatsAppFloat';
-import { Settings, Rat } from 'lucide-react';
+import { Settings, Rat, ArrowLeft, ArrowRight } from 'lucide-react';
 import { AdminPanel } from './components/AdminPanel';
 import { ChatBot } from './components/ChatBot';
 import { ClientPortal } from './components/ClientPortal';
-import { getBannerSettings, isFirebaseConfigured, getBusinessInfo } from './services/firebase';
+import { ServiceDetailPage } from './components/ServiceDetailPage';
+import {
+  getBannerSettings,
+  isFirebaseConfigured,
+  getBusinessInfo,
+  fetchServices,
+  fetchCategories
+} from './services/firebase';
+import { ServiceItem, CategoryRecord } from './types';
+import {
+  CORE_DEFAULT_SERVICES,
+  mergeServicesWithDefaults,
+  parseServiceSlugFromLocation,
+  getServiceSlug,
+  getServiceRouteHash,
+  stripMarkdownBold
+} from './utils/serviceCatalog';
+
+const DEFAULT_PAGE_TITLE = 'Ambiental Controle de Pragas | Dedetização em Uberaba e Região';
+const DEFAULT_PAGE_DESCRIPTION =
+  'Especialistas em dedetização, descupinização, desratização, desinsetização, limpeza de caixa d\'água, sanitização, desentupimento e combate à dengue em Uberaba e região.';
 
 function App() {
   const [heroImage, setHeroImage] = useState<string | string[]>([
@@ -23,6 +43,13 @@ function App() {
   const [isClientPortalOpen, setIsClientPortalOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0); 
   const [isLoadingScreen, setIsLoadingScreen] = useState(true);
+  const [services, setServices] = useState<ServiceItem[]>(CORE_DEFAULT_SERVICES);
+  const [categories, setCategories] = useState<CategoryRecord[]>([]);
+  const [servicesLoading, setServicesLoading] = useState(true);
+  const [activeServiceSlug, setActiveServiceSlug] = useState<string | null>(() =>
+    parseServiceSlugFromLocation()
+  );
+  const [selectedQuoteService, setSelectedQuoteService] = useState<string>('');
   const [businessInfo, setBusinessInfo] = useState({
     whatsapp: "34 98855-1726",
     fixedPhone: "34-3321-5329",
@@ -50,6 +77,86 @@ function App() {
     googleTagManagerId: "",
     facebookPixelId: ""
   });
+
+  // Sync route on browser back/forward and hash changes
+  useEffect(() => {
+    const syncRoute = () => {
+      setActiveServiceSlug(parseServiceSlugFromLocation());
+    };
+    window.addEventListener('hashchange', syncRoute);
+    window.addEventListener('popstate', syncRoute);
+    return () => {
+      window.removeEventListener('hashchange', syncRoute);
+      window.removeEventListener('popstate', syncRoute);
+    };
+  }, []);
+
+  const handleSelectService = useCallback((slug: string) => {
+    const normalizedHash = getServiceRouteHash(slug);
+    setActiveServiceSlug(slug);
+    if (window.location.hash !== normalizedHash) {
+      window.location.hash = normalizedHash;
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleNavigateHome = useCallback((sectionId?: string) => {
+    const wasOnSubpage = Boolean(activeServiceSlug);
+    setActiveServiceSlug(null);
+
+    if (window.location.pathname.startsWith('/servico/')) {
+      window.history.pushState(null, '', '/');
+    } else if (window.location.hash.startsWith('#/servico/')) {
+      window.history.pushState(null, '', window.location.pathname + window.location.search);
+    }
+
+    const scrollTarget = () => {
+      if (!sectionId) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const el = document.getElementById(sectionId);
+      if (el) {
+        const offset = 80;
+        const bodyRect = document.body.getBoundingClientRect().top;
+        const elementRect = el.getBoundingClientRect().top;
+        const offsetPosition = elementRect - bodyRect - offset;
+        window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
+      }
+    };
+
+    if (wasOnSubpage) {
+      setTimeout(scrollTarget, 90);
+    } else {
+      scrollTarget();
+    }
+  }, [activeServiceSlug]);
+
+  const activeService = useMemo(() => {
+    if (!activeServiceSlug) return null;
+    const direct = services.find(s => getServiceSlug(s) === activeServiceSlug);
+    if (direct) return direct;
+    return CORE_DEFAULT_SERVICES.find(s => getServiceSlug(s) === activeServiceSlug) || null;
+  }, [activeServiceSlug, services]);
+
+  // Dynamic document title & meta description per subpage
+  useEffect(() => {
+    const metaDesc = document.querySelector("meta[name='description']");
+    if (activeService) {
+      document.title = `${activeService.title} em Uberaba | Ambiental Controle de Pragas`;
+      if (metaDesc) {
+        metaDesc.setAttribute(
+          'content',
+          stripMarkdownBold(activeService.description).slice(0, 155)
+        );
+      }
+    } else {
+      document.title = DEFAULT_PAGE_TITLE;
+      if (metaDesc) {
+        metaDesc.setAttribute('content', DEFAULT_PAGE_DESCRIPTION);
+      }
+    }
+  }, [activeService]);
 
   // Google Analytics, GTM & Google Ads Injection
   useEffect(() => {
@@ -170,30 +277,44 @@ function App() {
   }, [businessInfo.logoUrl, businessInfo.faviconUrl]);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (refreshKey === 0) {
+      window.scrollTo(0, 0);
+    }
     
     const loadData = async () => {
+      setServicesLoading(true);
       if (isFirebaseConfigured()) {
         try {
-          const settings = await getBannerSettings().catch(() => null);
+          const [settings, info, servicesData, categoriesData] = await Promise.all([
+            getBannerSettings().catch(() => null),
+            getBusinessInfo().catch(() => null),
+            fetchServices().catch(() => []),
+            fetchCategories().catch(() => [])
+          ]);
+
           if (settings?.hero_image_url) {
             setHeroImage(settings.hero_image_url);
           }
-          const info = await getBusinessInfo().catch(() => null);
           if (info) {
             setBusinessInfo(prev => ({ ...prev, ...info }));
           }
+          setServices(mergeServicesWithDefaults(servicesData));
+          setCategories(categoriesData);
         } catch (err) {
           console.warn("Firebase offline ou com erro de carregamento.");
+          setServices(CORE_DEFAULT_SERVICES);
         }
+      } else {
+        setServices(CORE_DEFAULT_SERVICES);
       }
+      setServicesLoading(false);
     };
 
     loadData();
     
     const timer = setTimeout(() => {
       setIsLoadingScreen(false);
-    }, 2000);
+    }, refreshKey === 0 ? 1500 : 0);
 
     return () => clearTimeout(timer);
   }, [refreshKey]);
@@ -219,7 +340,11 @@ function App() {
     <div className="min-h-screen bg-slate-50 text-slate-900 relative">
       <Navbar 
         businessInfo={businessInfo} 
-        logoUrl={businessInfo.logoUrl} 
+        logoUrl={businessInfo.logoUrl}
+        services={services}
+        activeServiceSlug={activeServiceSlug}
+        onNavigateHome={handleNavigateHome}
+        onSelectService={handleSelectService}
         onOpenClientPortal={() => setIsClientPortalOpen(true)}
       />
       
@@ -235,20 +360,92 @@ function App() {
 
       <div className="animate-fade-in">
         <main className="pt-20">
-          <Hero backgroundImage={heroImage} title={businessInfo.heroTitle} />
-          <Services refreshKey={refreshKey} />
-          <About title={businessInfo.aboutTitle} description={businessInfo.aboutDescription} imageUrl={businessInfo.aboutImageUrl} />
-          <Regions 
-            title={businessInfo.regionsTitle} 
-            description={businessInfo.regionsDescription} 
-            imageUrl={businessInfo.regionsImageUrl} 
-            citiesList={businessInfo.citiesList}
-          />
-          <Testimonials refreshKey={refreshKey} />
-          <ContactForm businessInfo={businessInfo} />
+          {activeServiceSlug ? (
+            activeService ? (
+              <ServiceDetailPage
+                service={activeService}
+                allServices={services}
+                businessInfo={businessInfo}
+                onNavigateHome={handleNavigateHome}
+                onSelectService={handleSelectService}
+              />
+            ) : (
+              <section className="py-24 bg-white">
+                <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center">
+                  <p className="text-[11px] font-black uppercase tracking-[0.25em] text-brand-green mb-4">
+                    Especialidade não encontrada
+                  </p>
+                  <h1 className="text-3xl md:text-4xl font-black text-brand-blue uppercase tracking-tight mb-4">
+                    Esta página de serviço não está disponível
+                  </h1>
+                  <p className="text-slate-600 mb-10">
+                    Escolha uma de nossas especialidades abaixo ou retorne para a página inicial da Ambiental Controle de Pragas.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => handleNavigateHome()}
+                    className="inline-flex items-center gap-2 px-7 py-4 rounded-2xl bg-brand-blue text-white font-black text-xs uppercase tracking-widest hover:bg-brand-dark transition-colors mb-12"
+                  >
+                    <ArrowLeft size={16} /> Voltar ao Início
+                  </button>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+                    {services.map(item => {
+                      const slug = getServiceSlug(item);
+                      return (
+                        <a
+                          key={item.id}
+                          href={getServiceRouteHash(slug)}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            handleSelectService(slug);
+                          }}
+                          className="flex items-center justify-between px-5 py-4 rounded-2xl border border-slate-200 hover:border-brand-green text-sm font-bold text-brand-blue hover:text-brand-green transition-colors"
+                        >
+                          <span>{item.title}</span>
+                          <ArrowRight size={16} />
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              </section>
+            )
+          ) : (
+            <>
+              <Hero backgroundImage={heroImage} title={businessInfo.heroTitle} />
+              <Services
+                refreshKey={refreshKey}
+                services={services}
+                categories={categories}
+                isLoading={servicesLoading}
+                onSelectService={handleSelectService}
+                onQuickQuote={(serviceTitle) => setSelectedQuoteService(serviceTitle)}
+              />
+              <About title={businessInfo.aboutTitle} description={businessInfo.aboutDescription} imageUrl={businessInfo.aboutImageUrl} />
+              <Regions 
+                title={businessInfo.regionsTitle} 
+                description={businessInfo.regionsDescription} 
+                imageUrl={businessInfo.regionsImageUrl} 
+                citiesList={businessInfo.citiesList}
+              />
+              <Testimonials refreshKey={refreshKey} />
+              <ContactForm
+                businessInfo={businessInfo}
+                initialService={selectedQuoteService}
+                serviceOptions={services}
+              />
+            </>
+          )}
         </main>
 
-        <Footer businessInfo={businessInfo} logoUrl={businessInfo.logoUrl} />
+        <Footer
+          businessInfo={businessInfo}
+          logoUrl={businessInfo.logoUrl}
+          services={services}
+          onSelectService={handleSelectService}
+          onNavigateHome={handleNavigateHome}
+        />
       </div>
       
       <AdminPanel 
@@ -261,6 +458,12 @@ function App() {
         onUpdateHeroImage={setHeroImage}
         onUpdateBusinessInfo={setBusinessInfo}
         initialBusinessInfo={businessInfo}
+        onOpenServicePage={(slug) => {
+          setIsAdminOpen(false);
+          setRefreshKey(k => k + 1);
+          handleSelectService(slug);
+        }}
+        onServicesUpdated={() => setRefreshKey(k => k + 1)}
       />
 
       <ClientPortal 

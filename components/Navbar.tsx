@@ -1,5 +1,18 @@
-import React, { useState, useEffect } from 'react';
-import { Menu, X, Phone, Home, Shield, Info, MessageSquare, Briefcase } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  Menu,
+  X,
+  Phone,
+  Home,
+  Shield,
+  Info,
+  MessageSquare,
+  Briefcase,
+  ChevronDown,
+  ArrowRight
+} from 'lucide-react';
+import { ServiceItem } from '../types';
+import { getServiceSlug, getServiceRouteHash } from '../utils/serviceCatalog';
 
 interface NavbarProps {
   businessInfo: {
@@ -10,12 +23,27 @@ interface NavbarProps {
     status?: string;
   };
   logoUrl?: string;
+  services?: ServiceItem[];
+  activeServiceSlug?: string | null;
+  onNavigateHome?: (sectionId?: string) => void;
+  onSelectService?: (slug: string) => void;
   onOpenClientPortal: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ businessInfo, logoUrl, onOpenClientPortal }) => {
+export const Navbar: React.FC<NavbarProps> = ({
+  businessInfo,
+  logoUrl,
+  services = [],
+  activeServiceSlug = null,
+  onNavigateHome,
+  onSelectService,
+  onOpenClientPortal
+}) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isServicesDropdownOpen, setIsServicesDropdownOpen] = useState(false);
+  const [isMobileServicesOpen, setIsMobileServicesOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -25,34 +53,66 @@ export const Navbar: React.FC<NavbarProps> = ({ businessInfo, logoUrl, onOpenCli
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setIsServicesDropdownOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsServicesDropdownOpen(false);
+        setIsMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+
   const navLinks = [
-    { name: 'Início', href: '#', icon: <Home size={18} /> },
-    { name: 'Serviços', href: '#services', icon: <Shield size={18} /> },
-    { name: 'Sobre Nós', href: '#about', icon: <Info size={18} /> },
-    { name: 'Regiões', href: '#regions', icon: <Briefcase size={18} /> },
-    { name: 'Contato', href: '#contact', icon: <MessageSquare size={18} /> },
+    { name: 'Início', href: '#', sectionId: undefined, icon: <Home size={16} /> },
+    { name: 'Serviços', href: '#services', sectionId: 'services', icon: <Shield size={16} />, hasDropdown: true },
+    { name: 'Sobre Nós', href: '#about', sectionId: 'about', icon: <Info size={16} /> },
+    { name: 'Regiões', href: '#regions', sectionId: 'regions', icon: <Briefcase size={16} /> },
+    { name: 'Contato', href: '#contact', sectionId: 'contact', icon: <MessageSquare size={16} /> },
   ];
 
   const isOnline = businessInfo.status === 'online';
 
-  const handleNavClick = (href: string) => {
+  const handleNavClick = (sectionId?: string) => {
     setIsMenuOpen(false);
-    if (href === '#') {
+    setIsServicesDropdownOpen(false);
+
+    if (onNavigateHome) {
+      onNavigateHome(sectionId);
+      return;
+    }
+
+    if (!sectionId) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
-      const el = document.querySelector(href);
+      const el = document.getElementById(sectionId);
       if (el) {
-        const offset = 80; // Altura aproximada do navbar
+        const offset = 80;
         const bodyRect = document.body.getBoundingClientRect().top;
         const elementRect = el.getBoundingClientRect().top;
-        const elementPosition = elementRect - bodyRect;
-        const offsetPosition = elementPosition - offset;
-
-        window.scrollTo({
-          top: offsetPosition,
-          behavior: 'smooth'
-        });
+        const offsetPosition = elementRect - bodyRect - offset;
+        window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
       }
+    }
+  };
+
+  const handleSelectSubpage = (slug: string) => {
+    setIsMenuOpen(false);
+    setIsServicesDropdownOpen(false);
+    if (onSelectService) {
+      onSelectService(slug);
+    } else {
+      window.location.hash = getServiceRouteHash(slug);
     }
   };
 
@@ -74,7 +134,11 @@ export const Navbar: React.FC<NavbarProps> = ({ businessInfo, logoUrl, onOpenCli
         <div className="flex justify-between items-center">
           
           {/* Logo */}
-          <div className="flex-shrink-0 flex items-center gap-4 cursor-pointer" onClick={() => handleNavClick('#')}>
+          <button
+            type="button"
+            className="flex-shrink-0 flex items-center gap-4 cursor-pointer text-left"
+            onClick={() => handleNavClick(undefined)}
+          >
             {logoUrl && (
               <img src={logoUrl} alt="Ambiental Logo" className="h-12 object-contain" />
             )}
@@ -86,30 +150,106 @@ export const Navbar: React.FC<NavbarProps> = ({ businessInfo, logoUrl, onOpenCli
                 CONTROLE DE PRAGAS
               </span>
             </div>
-          </div>
+          </button>
 
           {/* Desktop Nav */}
-          <div className="hidden md:flex items-center space-x-8">
-            {navLinks.map((link) => (
-              <a
-                key={link.name}
-                href={link.href}
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleNavClick(link.href);
-                }}
-                className="flex items-center gap-2 text-gray-300 hover:text-brand-green transition-all text-[11px] font-black uppercase tracking-[0.2em] group"
-              >
-                <span className="text-brand-green/50 group-hover:text-brand-green transition-colors">{link.icon}</span>
-                {link.name}
-              </a>
-            ))}
+          <div className="hidden lg:flex items-center space-x-6 xl:space-x-7">
+            {navLinks.map((link) => {
+              if (link.hasDropdown && services.length > 0) {
+                const isServicesActive = Boolean(activeServiceSlug);
+                return (
+                  <div
+                    key={link.name}
+                    ref={dropdownRef}
+                    className="relative"
+                    onMouseEnter={() => setIsServicesDropdownOpen(true)}
+                    onMouseLeave={() => setIsServicesDropdownOpen(false)}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setIsServicesDropdownOpen(prev => !prev)}
+                      aria-expanded={isServicesDropdownOpen}
+                      className={`flex items-center gap-1.5 transition-all text-[11px] font-black uppercase tracking-[0.2em] group py-2 ${
+                        isServicesActive ? 'text-brand-green' : 'text-gray-300 hover:text-brand-green'
+                      }`}
+                    >
+                      <span className="text-brand-green/60 group-hover:text-brand-green transition-colors">
+                        {link.icon}
+                      </span>
+                      {link.name}
+                      <ChevronDown
+                        size={14}
+                        className={`transition-transform duration-200 ${isServicesDropdownOpen ? 'rotate-180 text-brand-green' : ''}`}
+                      />
+                    </button>
+
+                    {isServicesDropdownOpen && (
+                      <div className="absolute left-0 top-full pt-2 w-80 z-50">
+                        <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+                          <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                              Especialidades ({services.length})
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('services')}
+                              className="text-[10px] font-black uppercase tracking-widest text-brand-green hover:text-brand-dark"
+                            >
+                              Ver Todos
+                            </button>
+                          </div>
+                          <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                            {services.map((srv) => {
+                              const slug = getServiceSlug(srv);
+                              const isCurrent = activeServiceSlug === slug;
+                              return (
+                                <a
+                                  key={srv.id}
+                                  href={getServiceRouteHash(slug)}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    handleSelectSubpage(slug);
+                                  }}
+                                  className={`flex items-center justify-between px-4 py-3 text-xs font-bold transition-colors ${
+                                    isCurrent
+                                      ? 'bg-brand-green/10 text-brand-green'
+                                      : 'text-slate-700 hover:bg-slate-50 hover:text-brand-green'
+                                  }`}
+                                >
+                                  <span className="truncate pr-2">{srv.title}</span>
+                                  <ArrowRight size={14} className="shrink-0 opacity-60" />
+                                </a>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
+              return (
+                <a
+                  key={link.name}
+                  href={link.href}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleNavClick(link.sectionId);
+                  }}
+                  className="flex items-center gap-2 text-gray-300 hover:text-brand-green transition-all text-[11px] font-black uppercase tracking-[0.2em] group"
+                >
+                  <span className="text-brand-green/50 group-hover:text-brand-green transition-colors">{link.icon}</span>
+                  {link.name}
+                </a>
+              );
+            })}
             
             <button
               onClick={onOpenClientPortal}
-              className="flex items-center gap-2 px-5 py-3.5 bg-white/10 hover:bg-white/20 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all border border-white/10 shadow-lg"
+              className="flex items-center gap-2 px-5 py-3 bg-white/10 hover:bg-white/20 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all border border-white/10 shadow-lg"
             >
-              <Shield size={16} className="text-brand-green" /> Portal do Cliente
+              <Shield size={15} className="text-brand-green" /> Portal do Cliente
             </button>
 
             <a 
@@ -117,56 +257,117 @@ export const Navbar: React.FC<NavbarProps> = ({ businessInfo, logoUrl, onOpenCli
               target="_blank"
               rel="noopener noreferrer"
               onClick={handleWhatsAppClick}
-              className={`flex items-center gap-3 px-6 py-3.5 rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all transform hover:scale-105 shadow-xl ${isOnline ? 'bg-brand-green hover:bg-brand-dark text-white' : 'bg-gray-700 text-gray-400 pointer-events-none'}`}
+              className={`flex items-center gap-3 px-5 py-3 rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all transform hover:scale-105 shadow-xl ${isOnline ? 'bg-brand-green hover:bg-brand-dark text-white' : 'bg-gray-700 text-gray-400 pointer-events-none'}`}
             >
-              <Phone size={16} className={isOnline ? 'animate-bounce' : ''} />
+              <Phone size={15} />
               {businessInfo.whatsapp}
             </a>
           </div>
 
           {/* Mobile Menu Button */}
-          <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="md:hidden text-white p-3 bg-white/5 rounded-2xl border border-white/10">
+          <button
+            type="button"
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            aria-label={isMenuOpen ? 'Fechar menu' : 'Abrir menu'}
+            className="lg:hidden text-white p-3 bg-white/5 rounded-2xl border border-white/10"
+          >
             {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
       </div>
 
       {/* Mobile Menu Overlay */}
-      <div className={`fixed inset-0 bg-brand-blue z-40 md:hidden transition-all duration-500 transform ${isMenuOpen ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0'}`}>
-        <div className="flex flex-col h-full p-8 pt-28 space-y-4">
-          {navLinks.map((link) => (
-            <a
-              key={link.name}
-              href={link.href}
-              onClick={(e) => {
-                e.preventDefault();
-                handleNavClick(link.href);
-              }}
-              className="flex items-center gap-6 p-6 rounded-[2rem] bg-white/5 text-white font-black uppercase tracking-[0.2em] text-xs hover:bg-brand-green/20 transition-all border border-white/5 shadow-lg"
-            >
-              <div className="text-brand-green bg-brand-green/10 p-3 rounded-2xl">{link.icon}</div>
-              {link.name}
-            </a>
-          ))}
+      <div className={`fixed inset-0 bg-brand-blue z-40 lg:hidden transition-all duration-500 transform overflow-y-auto ${isMenuOpen ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0 pointer-events-none'}`}>
+        <div className="flex flex-col min-h-full p-6 pt-28 pb-10 space-y-3">
+          {navLinks.map((link) => {
+            if (link.hasDropdown && services.length > 0) {
+              return (
+                <div key={link.name} className="rounded-[2rem] bg-white/5 border border-white/5 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileServicesOpen(prev => !prev)}
+                    className="w-full flex items-center justify-between p-5 text-white font-black uppercase tracking-[0.2em] text-xs"
+                  >
+                    <span className="flex items-center gap-5">
+                      <span className="text-brand-green bg-brand-green/10 p-3 rounded-2xl">{link.icon}</span>
+                      Serviços ({services.length})
+                    </span>
+                    <ChevronDown
+                      size={18}
+                      className={`text-brand-green transition-transform ${isMobileServicesOpen ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+
+                  {isMobileServicesOpen && (
+                    <div className="px-5 pb-5 space-y-2 border-t border-white/10 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => handleNavClick('services')}
+                        className="w-full text-left px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest text-brand-green bg-brand-green/10"
+                      >
+                        Ver Todos os Serviços
+                      </button>
+                      {services.map((srv) => {
+                        const slug = getServiceSlug(srv);
+                        return (
+                          <a
+                            key={srv.id}
+                            href={getServiceRouteHash(slug)}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              handleSelectSubpage(slug);
+                            }}
+                            className={`flex items-center justify-between px-4 py-2.5 rounded-xl text-xs font-bold transition-colors ${
+                              activeServiceSlug === slug
+                                ? 'bg-brand-green text-white'
+                                : 'text-slate-200 hover:bg-white/10'
+                            }`}
+                          >
+                            <span>{srv.title}</span>
+                            <ArrowRight size={14} />
+                          </a>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            return (
+              <a
+                key={link.name}
+                href={link.href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleNavClick(link.sectionId);
+                }}
+                className="flex items-center gap-5 p-5 rounded-[2rem] bg-white/5 text-white font-black uppercase tracking-[0.2em] text-xs hover:bg-brand-green/20 transition-all border border-white/5 shadow-lg"
+              >
+                <div className="text-brand-green bg-brand-green/10 p-3 rounded-2xl">{link.icon}</div>
+                {link.name}
+              </a>
+            );
+          })}
 
           <button
             onClick={() => {
               setIsMenuOpen(false);
               onOpenClientPortal();
             }}
-            className="flex items-center gap-6 p-6 rounded-[2rem] bg-brand-green/20 text-white font-black uppercase tracking-[0.2em] text-xs hover:bg-brand-green/35 transition-all border border-brand-green/30 shadow-lg text-left"
+            className="flex items-center gap-5 p-5 rounded-[2rem] bg-brand-green/20 text-white font-black uppercase tracking-[0.2em] text-xs hover:bg-brand-green/35 transition-all border border-brand-green/30 shadow-lg text-left"
           >
             <div className="text-brand-green bg-brand-green/20 p-3 rounded-2xl"><Shield size={18} /></div>
             Portal do Cliente / App
           </button>
 
-          <div className="mt-auto">
+          <div className="pt-4 mt-auto">
              <a 
                 href={`https://wa.me/55${businessInfo.whatsapp.replace(/\D/g, '')}`}
                 onClick={handleWhatsAppClick}
-                className="flex items-center justify-center gap-4 w-full py-6 bg-brand-green text-white rounded-[2rem] font-black uppercase tracking-widest text-[10px] shadow-2xl"
+                className="flex items-center justify-center gap-4 w-full py-5 bg-brand-green text-white rounded-[2rem] font-black uppercase tracking-widest text-[10px] shadow-2xl"
               >
-                <Phone size={20} /> Falar com Especialista
+                <Phone size={18} /> Falar com Especialista
               </a>
           </div>
         </div>

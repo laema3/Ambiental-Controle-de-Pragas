@@ -1,5 +1,6 @@
 
 import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
+import type { ServiceItem, CategoryRecord } from "../types";
 import { 
   getFirestore, 
   collection, 
@@ -299,24 +300,54 @@ export const deleteLead = async (id: string) => {
   }
 };
 
-export const fetchCategories = async () => {
+export const fetchCategories = async (): Promise<CategoryRecord[]> => {
   try {
     const db = getFirebaseDB();
     if (!db) return [];
     const querySnapshot = await getDocs(collection(db, "categories"));
-    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    return querySnapshot.docs.map(doc => ({ id: doc.id, ...(doc.data() as Omit<CategoryRecord, 'id'>) }));
   } catch (e) {
     console.error("Erro ao buscar categorias:", e);
     return [];
   }
 };
 
-export const fetchServices = async () => {
+export const saveCategory = async (category: { id?: string; name: string; slug?: string }) => {
+  try {
+    const db = getFirebaseDB();
+    if (!db) return null;
+    if (category.id) {
+      const { id, ...data } = category;
+      await setDoc(doc(db, "categories", id), data, { merge: true });
+      return id;
+    } else {
+      const docRef = await addDoc(collection(db, "categories"), category);
+      return docRef.id;
+    }
+  } catch (e) {
+    console.error("Erro ao salvar categoria:", e);
+    return null;
+  }
+};
+
+export const deleteCategory = async (id: string) => {
+  try {
+    const db = getFirebaseDB();
+    if (!db) return false;
+    await deleteDoc(doc(db, "categories", id));
+    return true;
+  } catch (e) {
+    console.error("Erro ao deletar categoria:", e);
+    return false;
+  }
+};
+
+export const fetchServices = async (): Promise<ServiceItem[]> => {
   try {
     const db = getFirebaseDB();
     if (!db) return [];
     const querySnapshot = await getDocs(collection(db, "services"));
-    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    return querySnapshot.docs.map(doc => ({ id: doc.id, ...(doc.data() as Omit<ServiceItem, 'id'>) }));
   } catch (e) {
     console.error("Erro ao buscar serviços:", e);
     return [];
@@ -327,12 +358,14 @@ export const saveService = async (service: any) => {
   try {
     const db = getFirebaseDB();
     if (!db) return null;
-    if (service.id) {
-      const { id, ...data } = service;
+    const { isDefaultFallback, ...cleanService } = service;
+    if (cleanService.id && !String(cleanService.id).startsWith('default-')) {
+      const { id, ...data } = cleanService;
       await setDoc(doc(db, "services", id), data, { merge: true });
       return id;
     } else {
-      const docRef = await addDoc(collection(db, "services"), service);
+      const { id, ...data } = cleanService;
+      const docRef = await addDoc(collection(db, "services"), data);
       return docRef.id;
     }
   } catch (e) {

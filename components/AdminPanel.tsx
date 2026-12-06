@@ -3,7 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { 
   X, Save, Lock, LayoutDashboard, Inbox, Image as ImageIcon, 
   Flame, Phone, Trash2, CircleDot, Loader2, AlertTriangle,
-  User, Key, LogOut, CheckCircle2, Plus, Pencil, PlusCircle, Clock, Check, Bell, Send, MessageSquare
+  User, Key, LogOut, CheckCircle2, Plus, Pencil, PlusCircle, Clock, Check, Bell, Send, MessageSquare,
+  ExternalLink, Copy, Globe, Upload
 } from 'lucide-react';
 import { 
   fetchLeads, 
@@ -22,6 +23,8 @@ import {
   getAuthorizedEmails,
   saveAuthorizedEmails,
   fetchServices,
+  fetchCategories,
+  saveCategory,
   saveService,
   deleteService,
   sendNtfyNotification,
@@ -29,6 +32,15 @@ import {
   updateClientTicketStatus
 } from '../services/firebase';
 import { User as FirebaseUser } from 'firebase/auth';
+import { ServiceItem, CategoryRecord } from '../types';
+import {
+  getServiceSlug,
+  getServiceRouteHash,
+  getFullServiceShareUrl,
+  mergeServicesWithDefaults,
+  slugifyService,
+  stripMarkdownBold
+} from '../utils/serviceCatalog';
 
 interface AdminPanelProps {
   isOpen: boolean;
@@ -37,9 +49,11 @@ interface AdminPanelProps {
   onUpdateHeroImage: (url: string | string[]) => void;
   onUpdateBusinessInfo?: (info: any) => void;
   initialBusinessInfo?: any;
+  onOpenServicePage?: (slug: string) => void;
+  onServicesUpdated?: () => void;
 }
 
-type Tab = 'dashboard' | 'leads' | 'contact' | 'services';
+type Tab = 'dashboard' | 'leads' | 'tickets' | 'contact' | 'services';
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({ 
   isOpen, 
@@ -47,7 +61,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onUpdateBusinessInfo,
   initialBusinessInfo,
   currentHeroImage,
-  onUpdateHeroImage
+  onUpdateHeroImage,
+  onOpenServicePage,
+  onServicesUpdated
 }) => {
   // Autenticação com persistência simples e Firebase Auth
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
@@ -84,9 +100,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [leads, setLeads] = useState<any[]>([]);
   const [clientTickets, setClientTickets] = useState<any[]>([]);
   const [selectedLead, setSelectedLead] = useState<any>(null);
-  const [services, setServices] = useState<any[]>([]);
+  const [services, setServices] = useState<ServiceItem[]>([]);
+  const [categories, setCategories] = useState<CategoryRecord[]>([]);
   const [editingService, setEditingService] = useState<any>(null);
   const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
+  const [copiedServiceId, setCopiedServiceId] = useState<string | null>(null);
+  const [uploadingServiceHero, setUploadingServiceHero] = useState(false);
+  const [serviceFeedback, setServiceFeedback] = useState<{ message: string; slug?: string } | null>(null);
   const [businessInfo, setBusinessInfo] = useState({
     whatsapp: '34-3321-5329',
     fixedPhone: '',
@@ -183,16 +203,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         return;
       }
 
-      const [info, leadsData, servicesData, ticketsData] = await Promise.all([
+      const [info, leadsData, servicesData, categoriesData, ticketsData] = await Promise.all([
         getBusinessInfo().catch(() => null),
         (activeTab === 'leads' || activeTab === 'dashboard') ? fetchLeads().catch(() => []) : Promise.resolve([]),
         (activeTab === 'services' || activeTab === 'dashboard') ? fetchServices().catch(() => []) : Promise.resolve([]),
+        (activeTab === 'services' || activeTab === 'dashboard') ? fetchCategories().catch(() => []) : Promise.resolve([]),
         (activeTab === 'tickets' || activeTab === 'dashboard') ? fetchClientTickets().catch(() => []) : Promise.resolve([])
       ]);
 
       if (info) setBusinessInfo(prev => ({ ...prev, ...info }));
       if (leadsData) setLeads(leadsData);
-      if (servicesData) setServices(servicesData);
+      if (servicesData) setServices(mergeServicesWithDefaults(servicesData));
+      if (categoriesData) setCategories(categoriesData);
       if (ticketsData) setClientTickets(ticketsData);
 
     } catch (e) {
@@ -296,16 +318,117 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setPassword('');
   };
 
+  const openNewServiceModal = () => {
+    setEditingService({
+      title: '',
+      description: '',
+      iconName: 'Briefcase',
+      iconCustomUrl: '',
+      slug: '',
+      subtitle: '',
+      longDescription: '',
+      heroImageUrl: '',
+      categoryId: '',
+      benefitsText: '',
+      targetPestsText: ''
+    });
+    setIsServiceModalOpen(true);
+  };
+
+  const openEditServiceModal = (service: ServiceItem) => {
+    setEditingService({
+      ...service,
+      slug: service.slug || getServiceSlug(service),
+      subtitle: service.subtitle || '',
+      longDescription: service.longDescription || '',
+      heroImageUrl: service.heroImageUrl || '',
+      categoryId: service.categoryId || '',
+      benefitsText: Array.isArray(service.benefits) ? service.benefits.join('\n') : '',
+      targetPestsText: Array.isArray(service.targetPests) ? service.targetPests.join(', ') : ''
+    });
+    setIsServiceModalOpen(true);
+  };
+
+  const handleCopyServiceLink = async (service: ServiceItem) => {
+    const slug = getServiceSlug(service);
+    const fullUrl = getFullServiceShareUrl(slug);
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      setCopiedServiceId(service.id);
+      setTimeout(() => setCopiedServiceId(null), 2200);
+    } catch {
+      setServiceFeedback({ message: `Link da subpágina: ${fullUrl}`, slug });
+    }
+  };
+
+  const handleServiceHeroUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setUploadingServiceHero(true);
+      const file = e.target.files[0];
+      const path = `services/${Date.now()}_${file.name}`;
+      const url = await uploadImage(file, path);
+      if (url) {
+        setEditingService((prev: any) => ({ ...prev, heroImageUrl: url }));
+      }
+      setUploadingServiceHero(false);
+    }
+  };
+
   const handleSaveService = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!editingService?.title?.trim()) return;
     setLoading(true);
     try {
-      await saveService(editingService);
+      const normalizedSlug = slugifyService(editingService.slug?.trim() || editingService.title);
+      const benefits = (editingService.benefitsText || '')
+        .split('\n')
+        .map((line: string) => line.trim())
+        .filter(Boolean);
+      const targetPests = (editingService.targetPestsText || '')
+        .split(',')
+        .map((item: string) => item.trim())
+        .filter(Boolean);
+
+      // Garante sincronia com a coleção de categorias ao criar uma nova opção
+      let resolvedCategoryId = editingService.categoryId || '';
+      if (!resolvedCategoryId) {
+        const matchedCategory = categories.find(
+          c => slugifyService(c.name) === slugifyService(editingService.title)
+        );
+        if (matchedCategory) {
+          resolvedCategoryId = matchedCategory.id;
+        } else {
+          const createdCategoryId = await saveCategory({ name: editingService.title.trim() });
+          if (createdCategoryId) resolvedCategoryId = createdCategoryId;
+        }
+      }
+
+      const payload: Record<string, any> = {
+        id: editingService.id,
+        title: editingService.title.trim(),
+        description: editingService.description.trim(),
+        slug: normalizedSlug,
+        iconName: editingService.iconName || 'Briefcase',
+        iconCustomUrl: editingService.iconCustomUrl?.trim() || '',
+        subtitle: editingService.subtitle?.trim() || '',
+        longDescription: editingService.longDescription?.trim() || '',
+        heroImageUrl: editingService.heroImageUrl?.trim() || '',
+        categoryId: resolvedCategoryId,
+        benefits,
+        targetPests
+      };
+
+      await saveService(payload);
       await loadInitialData();
+      onServicesUpdated?.();
       setIsServiceModalOpen(false);
       setEditingService(null);
+      setServiceFeedback({
+        message: `Subpágina "${payload.title}" publicada automaticamente em #/servico/${normalizedSlug}`,
+        slug: normalizedSlug
+      });
     } catch (err) {
-      alert("Erro ao salvar serviço.");
+      setServiceFeedback({ message: 'Erro ao salvar serviço. Verifique sua conexão e tente novamente.' });
     } finally {
       setLoading(false);
     }
@@ -678,10 +801,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <div className="flex items-center justify-between mb-12">
                     <div>
                       <h1 className="text-4xl font-black text-slate-900 uppercase tracking-tighter">
-                        {activeTab === 'dashboard' ? 'Início' : activeTab === 'leads' ? 'Orçamentos' : 'Configurações'}
+                        {activeTab === 'dashboard'
+                          ? 'Início'
+                          : activeTab === 'leads'
+                          ? 'Orçamentos'
+                          : activeTab === 'tickets'
+                          ? 'Chamados'
+                          : activeTab === 'services'
+                          ? 'Serviços & Subpáginas'
+                          : 'Configurações'}
                       </h1>
                       <p className="text-slate-400 text-xs font-bold uppercase tracking-widest mt-2">
-                        {activeTab === 'dashboard' ? 'Visão geral do sistema' : activeTab === 'leads' ? 'Gestão de solicitações' : 'Dados exibidos no site'}
+                        {activeTab === 'dashboard'
+                          ? 'Visão geral do sistema'
+                          : activeTab === 'leads'
+                          ? 'Gestão de solicitações'
+                          : activeTab === 'tickets'
+                          ? 'Atendimento do aplicativo do cliente'
+                          : activeTab === 'services'
+                          ? 'Cada categoria cadastrada gera uma subpágina automática no site'
+                          : 'Dados exibidos no site'}
                       </p>
                     </div>
                     
@@ -908,45 +1047,123 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
                   {activeTab === 'services' && (
                     <div className="space-y-8 animate-fade-in">
-                      <div className="flex justify-between items-center">
-                        <h3 className="text-lg font-black text-brand-blue uppercase tracking-tighter">Gestão de Serviços</h3>
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                          <h3 className="text-lg font-black text-brand-blue uppercase tracking-tighter">
+                            Gestão de Categorias e Subpáginas ({services.length})
+                          </h3>
+                          <p className="text-xs text-slate-500 mt-1">
+                            Ao criar uma nova categoria aqui, uma página exclusiva com endereço próprio e formulário pré-preenchido é gerada automaticamente.
+                          </p>
+                        </div>
                         <button 
-                          onClick={() => {
-                            setEditingService({ title: '', description: '', iconName: 'Briefcase' });
-                            setIsServiceModalOpen(true);
-                          }}
-                          className="px-6 py-3 bg-brand-green text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-brand-dark transition-all flex items-center gap-2 shadow-lg shadow-brand-green/20"
+                          onClick={openNewServiceModal}
+                          className="px-6 py-3.5 bg-brand-green text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-brand-dark transition-all flex items-center gap-2 shadow-lg shadow-brand-green/20 shrink-0"
                         >
-                          <Plus size={16} /> Novo Serviço
+                          <Plus size={16} /> Nova Categoria / Página
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {services.map(service => (
-                          <div key={service.id} className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm hover:shadow-md transition-all group">
-                            <h4 className="text-xl font-black text-brand-blue mb-2 uppercase tracking-tighter">{service.title}</h4>
-                            <p className="text-xs text-slate-400 line-clamp-3 mb-6 font-medium leading-relaxed">{service.description}</p>
-                            <div className="flex justify-end gap-2 border-t border-slate-50 pt-6">
-                              <button 
-                                onClick={() => {
-                                  setEditingService(service);
-                                  setIsServiceModalOpen(true);
-                                }}
-                                className="p-3 text-brand-blue hover:bg-brand-blue/5 rounded-2xl transition-all"
-                                title="Editar"
-                              >
-                                <Pencil size={18} />
-                              </button>
-                              <button 
-                                onClick={() => handleDeleteService(service.id)}
-                                className="p-3 text-red-400 hover:bg-red-50 rounded-2xl transition-all"
-                                title="Excluir"
-                              >
-                                <Trash2 size={18} />
-                              </button>
-                            </div>
+                      {serviceFeedback && (
+                        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 text-emerald-800 text-xs font-bold">
+                            <CheckCircle2 size={18} className="text-brand-green shrink-0" />
+                            <span>{serviceFeedback.message}</span>
                           </div>
-                        ))}
+                          <div className="flex items-center gap-2 shrink-0">
+                            {serviceFeedback.slug && onOpenServicePage && (
+                              <button
+                                type="button"
+                                onClick={() => onOpenServicePage(serviceFeedback.slug!)}
+                                className="px-4 py-2 bg-brand-green text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-brand-dark transition-colors flex items-center gap-1.5"
+                              >
+                                <ExternalLink size={13} /> Abrir Página
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setServiceFeedback(null)}
+                              className="p-1.5 text-emerald-700 hover:bg-emerald-100 rounded-lg"
+                              aria-label="Fechar aviso"
+                            >
+                              <X size={15} />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {services.map(service => {
+                          const slug = getServiceSlug(service);
+                          const routeHash = getServiceRouteHash(slug);
+                          const isCopied = copiedServiceId === service.id;
+                          return (
+                            <div key={service.id} className="bg-white p-7 rounded-[2rem] border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                              <div>
+                                <div className="flex items-start justify-between gap-2 mb-2">
+                                  <h4 className="text-lg font-black text-brand-blue uppercase tracking-tight leading-snug">
+                                    {service.title}
+                                  </h4>
+                                  {service.isDefaultFallback && (
+                                    <span className="text-[9px] font-black uppercase tracking-widest text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md shrink-0">
+                                      Padrão
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center gap-1.5 text-[11px] font-mono text-brand-green bg-slate-50 border border-slate-100 rounded-lg px-2.5 py-1.5 mb-4 truncate">
+                                  <Globe size={12} className="shrink-0" />
+                                  <span className="truncate">{routeHash}</span>
+                                </div>
+
+                                <p className="text-xs text-slate-500 line-clamp-3 mb-6 font-medium leading-relaxed">
+                                  {stripMarkdownBold(service.description)}
+                                </p>
+                              </div>
+
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => onOpenServicePage ? onOpenServicePage(slug) : (window.location.hash = routeHash)}
+                                    className="px-3 py-2 bg-brand-green/10 text-brand-green hover:bg-brand-green hover:text-white rounded-xl text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5"
+                                    title="Visualizar Subpágina"
+                                  >
+                                    <ExternalLink size={13} /> Ver Página
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCopyServiceLink(service)}
+                                    className="px-3 py-2 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5"
+                                    title="Copiar Link da Subpágina"
+                                  >
+                                    {isCopied ? <Check size={13} className="text-brand-green" /> : <Copy size={13} />}
+                                    {isCopied ? 'Copiado' : 'Link'}
+                                  </button>
+                                </div>
+
+                                <div className="flex items-center gap-1">
+                                  <button 
+                                    onClick={() => openEditServiceModal(service)}
+                                    className="p-2.5 text-brand-blue hover:bg-brand-blue/5 rounded-xl transition-all"
+                                    title="Editar Categoria e Subpágina"
+                                  >
+                                    <Pencil size={16} />
+                                  </button>
+                                  {!service.isDefaultFallback && (
+                                    <button 
+                                      onClick={() => handleDeleteService(service.id)}
+                                      className="p-2.5 text-red-400 hover:bg-red-50 rounded-xl transition-all"
+                                      title="Excluir"
+                                    >
+                                      <Trash2 size={16} />
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
 
                         {services.length === 0 && (
                           <div className="col-span-full py-20 text-center bg-white rounded-[3rem] border-2 border-dashed border-slate-100">
@@ -1666,14 +1883,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
       )}
 
-      {/* Modal de Serviço */}
+      {/* Modal de Serviço & Subpágina Automática */}
       {isServiceModalOpen && (
         <div className="fixed inset-0 z-[10000] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl overflow-hidden animate-fade-in border border-white/20">
-            <div className="p-8 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-              <h3 className="text-xl font-black text-slate-900 uppercase tracking-tighter">
-                {editingService?.id ? 'Editar Serviço' : 'Novo Serviço'}
-              </h3>
+          <div className="bg-white w-full max-w-2xl max-h-[90vh] rounded-[2.5rem] shadow-2xl overflow-hidden animate-fade-in border border-white/20 flex flex-col">
+            <div className="p-7 border-b border-slate-100 flex justify-between items-center bg-slate-50 shrink-0">
+              <div>
+                <h3 className="text-xl font-black text-slate-900 uppercase tracking-tighter">
+                  {editingService?.id && !editingService?.isDefaultFallback
+                    ? 'Editar Categoria e Subpágina'
+                    : 'Nova Categoria e Subpágina Automática'}
+                </h3>
+                <p className="text-[11px] font-bold text-brand-green mt-1 flex items-center gap-1.5">
+                  <Globe size={13} />
+                  Endereço automático: <span className="font-mono">#/servico/{slugifyService(editingService?.slug || editingService?.title || 'novo-servico')}</span>
+                </p>
+              </div>
               <button 
                 onClick={() => setIsServiceModalOpen(false)}
                 className="text-slate-400 hover:text-slate-900 transition-colors p-2 hover:bg-slate-200 rounded-full"
@@ -1682,41 +1907,173 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </button>
             </div>
             
-            <form onSubmit={handleSaveService} className="p-8 space-y-6">
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Título do Serviço</label>
-                <input 
-                  required
-                  className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
-                  value={editingService?.title || ''} 
-                  onChange={e => setEditingService({...editingService, title: e.target.value})} 
-                  placeholder="Ex: Dedetização de Baratas"
-                />
+            <form onSubmit={handleSaveService} className="p-7 space-y-5 overflow-y-auto">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">
+                    Nome da Categoria / Serviço *
+                  </label>
+                  <input 
+                    required
+                    className="w-full px-5 py-3.5 bg-slate-50 rounded-2xl border border-slate-200/70 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
+                    value={editingService?.title || ''} 
+                    onChange={e => setEditingService({ ...editingService, title: e.target.value })} 
+                    placeholder="Ex: Dedetização, Descupinização..."
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">
+                    Slug da URL (Automático se vazio)
+                  </label>
+                  <input 
+                    className="w-full px-5 py-3.5 bg-slate-50 rounded-2xl border border-slate-200/70 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-mono text-sm" 
+                    value={editingService?.slug || ''} 
+                    onChange={e => setEditingService({ ...editingService, slug: e.target.value })} 
+                    placeholder={slugifyService(editingService?.title || 'dedetizacao')}
+                  />
+                </div>
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Descrição</label>
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">
+                  Resumo do Card (Página Inicial) *
+                </label>
                 <textarea 
                   required
-                  rows={4}
-                  className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold leading-relaxed" 
+                  rows={3}
+                  className="w-full px-5 py-3.5 bg-slate-50 rounded-2xl border border-slate-200/70 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-medium leading-relaxed text-sm" 
                   value={editingService?.description || ''} 
-                  onChange={e => setEditingService({...editingService, description: e.target.value})} 
-                  placeholder="Explique o que este serviço compreende..."
+                  onChange={e => setEditingService({ ...editingService, description: e.target.value })} 
+                  placeholder="Explique resumidamente o serviço para o card da página inicial..."
                 />
               </div>
 
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">URL da Imagem/Ícone (Opcional)</label>
-                <input 
-                  className="w-full px-6 py-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold" 
-                  value={editingService?.iconCustomUrl || ''} 
-                  onChange={e => setEditingService({...editingService, iconCustomUrl: e.target.value})} 
-                  placeholder="Link da imagem para o ícone"
-                />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">
+                    Ícone do Card
+                  </label>
+                  <select
+                    className="w-full px-5 py-3.5 bg-slate-50 rounded-2xl border border-slate-200/70 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold text-sm"
+                    value={editingService?.iconName || 'Briefcase'}
+                    onChange={e => setEditingService({ ...editingService, iconName: e.target.value })}
+                  >
+                    <option value="Bug">Insetos / Pragas (Bug)</option>
+                    <option value="Rat">Roedores (Rat)</option>
+                    <option value="Droplets">Água / Caixa d'água (Droplets)</option>
+                    <option value="SprayCan">Pulverização / Sanitização (Spray)</option>
+                    <option value="Briefcase">Técnico / Geral (Briefcase)</option>
+                  </select>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">
+                    Categoria de Filtro
+                  </label>
+                  <select
+                    className="w-full px-5 py-3.5 bg-slate-50 rounded-2xl border border-slate-200/70 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all font-bold text-sm"
+                    value={editingService?.categoryId || ''}
+                    onChange={e => setEditingService({ ...editingService, categoryId: e.target.value })}
+                  >
+                    <option value="">Criar automaticamente com o nome do serviço</option>
+                    {categories.map(cat => (
+                      <option key={cat.id} value={cat.id}>{cat.name}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
-              <div className="pt-4 flex gap-4">
+              <div className="pt-3 border-t border-slate-100 space-y-4">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-brand-green">
+                  Conteúdo da Subpágina (Opcional — preenchido automaticamente se deixar em branco)
+                </p>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">
+                    Subtítulo de Destaque da Página
+                  </label>
+                  <input 
+                    className="w-full px-5 py-3 bg-slate-50 rounded-2xl border border-slate-200/70 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all text-sm font-medium" 
+                    value={editingService?.subtitle || ''} 
+                    onChange={e => setEditingService({ ...editingService, subtitle: e.target.value })} 
+                    placeholder="Ex: Controle seguro com produtos licenciados pela ANVISA e garantia técnica."
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">
+                    Descrição Detalhada da Subpágina
+                  </label>
+                  <textarea 
+                    rows={3}
+                    className="w-full px-5 py-3 bg-slate-50 rounded-2xl border border-slate-200/70 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all text-sm font-medium leading-relaxed" 
+                    value={editingService?.longDescription || ''} 
+                    onChange={e => setEditingService({ ...editingService, longDescription: e.target.value })} 
+                    placeholder="Detalhe como o procedimento é executado, recomendações e benefícios..."
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">
+                      Pragas / Aplicações (separadas por vírgula)
+                    </label>
+                    <input 
+                      className="w-full px-5 py-3 bg-slate-50 rounded-2xl border border-slate-200/70 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all text-sm font-medium" 
+                      value={editingService?.targetPestsText || ''} 
+                      onChange={e => setEditingService({ ...editingService, targetPestsText: e.target.value })} 
+                      placeholder="Ex: Baratas, Formigas, Escorpiões, Aranhas"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">
+                      URL do Ícone Personalizado (Opcional)
+                    </label>
+                    <input 
+                      className="w-full px-5 py-3 bg-slate-50 rounded-2xl border border-slate-200/70 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all text-sm font-medium" 
+                      value={editingService?.iconCustomUrl || ''} 
+                      onChange={e => setEditingService({ ...editingService, iconCustomUrl: e.target.value })} 
+                      placeholder="https://..."
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">
+                    Diferenciais / Benefícios (um por linha)
+                  </label>
+                  <textarea 
+                    rows={3}
+                    className="w-full px-5 py-3 bg-slate-50 rounded-2xl border border-slate-200/70 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all text-sm font-medium leading-relaxed" 
+                    value={editingService?.benefitsText || ''} 
+                    onChange={e => setEditingService({ ...editingService, benefitsText: e.target.value })} 
+                    placeholder={"Produtos sem cheiro forte e registrados na ANVISA\nCertificado técnico para Vigilância Sanitária\nAtendimento ágil em Uberaba e região"}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">
+                    Imagem de Capa da Subpágina (Opcional)
+                  </label>
+                  <div className="flex gap-3">
+                    <input 
+                      className="flex-1 px-5 py-3 bg-slate-50 rounded-2xl border border-slate-200/70 outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all text-sm font-medium" 
+                      value={editingService?.heroImageUrl || ''} 
+                      onChange={e => setEditingService({ ...editingService, heroImageUrl: e.target.value })} 
+                      placeholder="Deixe vazio para usar a imagem padrão da categoria"
+                    />
+                    <label className="px-4 py-3 bg-brand-blue text-white rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-brand-dark transition-all cursor-pointer flex items-center gap-2 shrink-0">
+                      {uploadingServiceHero ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                      Enviar
+                      <input type="file" accept="image/*" className="hidden" onChange={handleServiceHeroUpload} />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-4 flex gap-4 sticky bottom-0 bg-white pb-1">
                 <button 
                   type="button"
                   onClick={() => setIsServiceModalOpen(false)}
@@ -1730,7 +2087,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   className="flex-[2] py-4 bg-brand-green text-white font-black rounded-2xl uppercase tracking-widest text-[10px] hover:bg-brand-dark transition-all shadow-xl shadow-brand-green/10 flex items-center justify-center gap-2"
                 >
                   {loading ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                  Salvar Serviço
+                  Salvar e Publicar Página
                 </button>
               </div>
             </form>

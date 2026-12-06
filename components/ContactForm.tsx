@@ -1,7 +1,8 @@
 
-import React, { useState } from 'react';
-import { Phone, Mail, MapPin, CheckCircle, Loader2 } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Phone, MapPin, CheckCircle, Loader2 } from 'lucide-react';
 import { saveLead, sendNtfyNotification, isFirebaseConfigured } from '../services/firebase';
+import { ServiceItem } from '../types';
 
 interface ContactFormProps {
   businessInfo: {
@@ -11,21 +12,58 @@ interface ContactFormProps {
     contactSubtitle?: string;
     ntfyTopic?: string;
   };
+  initialService?: string;
+  serviceOptions?: ServiceItem[];
 }
 
-export const ContactForm: React.FC<ContactFormProps> = ({ businessInfo }) => {
+export const ContactForm: React.FC<ContactFormProps> = ({
+  businessInfo,
+  initialService = '',
+  serviceOptions = []
+}) => {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [formError, setFormError] = useState('');
   const [formData, setFormData] = useState({
     nome: '',
     telefone: '',
-    praga: '',
+    praga: initialService,
     detalhes: ''
   });
+
+  useEffect(() => {
+    if (initialService) {
+      setFormData(prev => ({ ...prev, praga: initialService }));
+    }
+  }, [initialService]);
+
+  const dynamicServiceTitles = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+
+    if (initialService && initialService.trim()) {
+      const key = initialService.trim().toLowerCase();
+      seen.add(key);
+      list.push(initialService.trim());
+    }
+
+    for (const item of serviceOptions) {
+      const title = item.title?.trim();
+      if (!title) continue;
+      const key = title.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        list.push(title);
+      }
+    }
+
+    return list;
+  }, [serviceOptions, initialService]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setFormError('');
 
     try {
       if (isFirebaseConfigured()) {
@@ -40,15 +78,12 @@ export const ContactForm: React.FC<ContactFormProps> = ({ businessInfo }) => {
           `🔔 *Novo Orçamento Recebido!*\n\n` +
           `👤 *Nome:* ${formData.nome}\n` +
           `📞 *Telefone:* ${formData.telefone}\n` +
-          `🪳 *Praga:* ${formData.praga}\n` +
+          `🪳 *Serviço / Praga:* ${formData.praga}\n` +
           `📝 *Detalhes:* ${formData.detalhes || 'Nenhum'}`
         );
         
-        // Usa api.whatsapp.com que é mais compatível em alguns navegadores
-        // O número deve ter o código do país (55) e nenhum espaço ou traço
         const whatsappUrl = `https://api.whatsapp.com/send?phone=55${ownerPhone}&text=${message}`;
         
-        // Tenta abrir em nova aba, se falhar (bloqueador de popup), abre na mesma
         const newWindow = window.open(whatsappUrl, '_blank');
         if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
           window.location.href = whatsappUrl;
@@ -56,11 +91,11 @@ export const ContactForm: React.FC<ContactFormProps> = ({ businessInfo }) => {
         
         setIsSubmitted(true);
       } else {
-        alert("Configuração de banco de dados pendente. Por favor, contate o administrador.");
+        setFormError('Configuração de banco de dados pendente. Entre em contato pelo WhatsApp.');
       }
     } catch (err) {
       console.error(err);
-      alert("Houve um erro ao enviar. Tente novamente mais tarde.");
+      setFormError('Houve um erro ao enviar. Tente novamente ou fale conosco pelo WhatsApp.');
     } finally {
       setIsLoading(false);
     }
@@ -95,10 +130,23 @@ export const ContactForm: React.FC<ContactFormProps> = ({ businessInfo }) => {
                 <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6"><CheckCircle className="text-green-600" size={40} /></div>
                 <h3 className="text-2xl font-black mb-2 uppercase tracking-tighter">Mensagem Recebida!</h3>
                 <p className="text-gray-500 font-bold uppercase text-[10px] tracking-widest">Retornaremos em instantes.</p>
-                <button onClick={() => setIsSubmitted(false)} className="mt-8 px-10 py-4 bg-brand-blue text-white font-black rounded-xl uppercase tracking-widest text-[10px]">Novo pedido</button>
+                <button
+                  onClick={() => {
+                    setIsSubmitted(false);
+                    setFormData({ nome: '', telefone: '', praga: initialService || '', detalhes: '' });
+                  }}
+                  className="mt-8 px-10 py-4 bg-brand-blue text-white font-black rounded-xl uppercase tracking-widest text-[10px]"
+                >
+                  Novo pedido
+                </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-6">
+                {formError && (
+                  <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
+                    {formError}
+                  </div>
+                )}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-1">
                     <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Nome Completo</label>
@@ -110,15 +158,24 @@ export const ContactForm: React.FC<ContactFormProps> = ({ businessInfo }) => {
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">O que está acontecendo?</label>
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Serviço ou Praga</label>
                   <select required className="w-full px-6 py-4 rounded-2xl border border-gray-100 bg-gray-50 outline-none focus:ring-2 focus:ring-brand-green transition-all appearance-none font-bold cursor-pointer" value={formData.praga} onChange={e => setFormData({...formData, praga: e.target.value})}>
-                     <option value="">Selecione uma praga...</option>
-                     <option value="cupim">Cupins (Madeira/Solo)</option>
-                     <option value="rato">Roedores (Ratos/Camundongos)</option>
-                     <option value="barata">Baratas e Insetos</option>
-                     <option value="escorpiao">Escorpiões</option>
-                     <option value="pombo">Pombos</option>
-                     <option value="outro">Outros problemas</option>
+                     <option value="">Selecione um serviço ou praga...</option>
+                     {dynamicServiceTitles.length > 0 && (
+                       <optgroup label="Serviços Especializados">
+                         {dynamicServiceTitles.map(title => (
+                           <option key={title} value={title}>{title}</option>
+                         ))}
+                       </optgroup>
+                     )}
+                     <optgroup label="Pragas Específicas">
+                       <option value="Cupins (Madeira/Solo)">Cupins (Madeira/Solo)</option>
+                       <option value="Roedores (Ratos/Camundongos)">Roedores (Ratos/Camundongos)</option>
+                       <option value="Baratas e Insetos">Baratas e Insetos</option>
+                       <option value="Escorpiões">Escorpiões</option>
+                       <option value="Pombos">Pombos</option>
+                       <option value="Outros problemas">Outros problemas</option>
+                     </optgroup>
                   </select>
                 </div>
                 <div className="space-y-1">
