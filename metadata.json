@@ -3,5 +3,8 @@
   "description": "Uma versão modernizada e interativa do serviço de controle de pragas, com consultoria IA integrada.",
   "requestFramePermissions": [
     "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
   ]
 }

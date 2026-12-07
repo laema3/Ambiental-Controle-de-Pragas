@@ -111,7 +111,7 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ logoUrl, def
                 
                 <div className="flex-1">
                   <span className="text-[9px] font-black uppercase tracking-widest text-brand-green bg-emerald-50 px-2 py-0.5 rounded-full">Aplicativo Oficial</span>
-                  <h3 className="font-black text-slate-900 text-sm uppercase tracking-tight mt-1">Instalar App Ambiental</h3>
+                  <h3 className="font-display font-extrabold text-yellow-500 text-sm uppercase tracking-tight mt-1">Instalar App Ambiental</h3>
                   <p className="text-xs text-slate-500 font-medium mt-0.5">Acesso rápido na tela inicial.</p>
                 </div>
               </div>

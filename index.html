@@ -20,18 +20,23 @@
     <link rel="shortcut icon" href="/favicon.ico">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
     <script>
       tailwind.config = {
         theme: {
           extend: {
             fontFamily: {
-              sans: ['Inter', 'sans-serif'],
+              sans: ['"Source Sans 3"', 'system-ui', '-apple-system', 'sans-serif'],
+              display: ['"Barlow"', 'system-ui', '-apple-system', 'sans-serif'],
             },
             colors: {
               'brand-green': '#10B981',
               'brand-dark': '#064E3B',
               'brand-blue': '#0F172A',
+              'brand-red': '#DC2626',
+              'brand-red-dark': '#B91C1C',
             }
           }
         }
@@ -39,9 +44,17 @@
     </script>
     <style>
       body {
-        font-family: 'Inter', sans-serif;
+        font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif;
         scroll-behavior: smooth;
         -webkit-font-smoothing: antialiased;
+        line-height: 1.6;
+      }
+      h1, h2, h3, h4, h5, h6 {
+        font-family: 'Barlow', system-ui, -apple-system, sans-serif;
+        text-wrap: balance;
+      }
+      a, button {
+        transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
       }
       .hide-scrollbar::-webkit-scrollbar {
         display: none;

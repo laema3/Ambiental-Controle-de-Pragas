@@ -59,14 +59,14 @@ export const Footer: React.FC<FooterProps> = ({
                 <div className="flex items-start gap-3 mb-4">
                     <MapPin className="text-brand-green shrink-0 mt-1" size={20} />
                     <div>
-                        <h5 className="text-xs font-black uppercase tracking-widest text-brand-green mb-1">Endereço</h5>
+                        <h5 className="text-xs font-bold uppercase tracking-wider text-yellow-400 mb-1">Endereço</h5>
                         <p className="text-sm font-medium text-white">{businessInfo.address || "Endereço não cadastrado"}</p>
                     </div>
                 </div>
                 <div className="flex items-start gap-3">
                     <Phone className="text-brand-green shrink-0 mt-1" size={20} />
                     <div>
-                        <h5 className="text-xs font-black uppercase tracking-widest text-brand-green mb-1">Telefone</h5>
+                        <h5 className="text-xs font-bold uppercase tracking-wider text-yellow-400 mb-1">Telefone</h5>
                         <p className="text-sm font-medium text-white">{businessInfo.fixedPhone || businessInfo.whatsapp || "Telefone não cadastrado"}</p>
                     </div>
                 </div>
@@ -78,7 +78,7 @@ export const Footer: React.FC<FooterProps> = ({
                   href={businessInfo.instagram.startsWith('http') ? businessInfo.instagram : `https://instagram.com/${businessInfo.instagram.replace('@', '')}`} 
                   target="_blank" 
                   rel="noopener noreferrer" 
-                  className="text-gray-400 hover:text-brand-green transition-colors"
+                  className="text-gray-400 hover:text-red-400 transition-colors"
                   title="Instagram"
                 >
                   <Instagram size={20} />
@@ -89,7 +89,7 @@ export const Footer: React.FC<FooterProps> = ({
                   href={businessInfo.facebook} 
                   target="_blank" 
                   rel="noopener noreferrer" 
-                  className="text-gray-400 hover:text-brand-green transition-colors"
+                  className="text-gray-400 hover:text-red-400 transition-colors"
                   title="Facebook"
                 >
                   <Facebook size={20} />
@@ -100,7 +100,7 @@ export const Footer: React.FC<FooterProps> = ({
                   href={businessInfo.linkedin} 
                   target="_blank" 
                   rel="noopener noreferrer" 
-                  className="text-gray-400 hover:text-brand-green transition-colors"
+                  className="text-gray-400 hover:text-red-400 transition-colors"
                   title="LinkedIn"
                 >
                   <Linkedin size={20} />
@@ -110,8 +110,8 @@ export const Footer: React.FC<FooterProps> = ({
           </div>
           
           <div>
-            <h4 className="text-[10px] font-black uppercase tracking-widest text-white mb-6">Serviços</h4>
-            <ul className="space-y-3 text-sm text-gray-400">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-yellow-400 mb-5">Serviços</h4>
+            <ul className="space-y-3 text-sm text-gray-300">
               {services.length > 0 ? (
                 services.map(service => {
                   const slug = getServiceSlug(service);
@@ -127,7 +127,7 @@ export const Footer: React.FC<FooterProps> = ({
                             window.location.hash = getServiceRouteHash(slug);
                           }
                         }}
-                        className="hover:text-brand-green transition-colors"
+                        className="hover:text-red-400 transition-colors"
                       >
                         {service.title}
                       </a>
@@ -136,32 +136,32 @@ export const Footer: React.FC<FooterProps> = ({
                 })
               ) : (
                 ['Dedetização', 'Descupinização', 'Desratização', 'Desinsetização', 'Limpeza de Caixa d\'Água', 'Sanitização', 'Desentupimento', 'Dengue'].map(s => (
-                  <li key={s}><a href="#services" className="hover:text-brand-green transition-colors">{s}</a></li>
+                  <li key={s}><a href="#services" className="hover:text-red-400 transition-colors">{s}</a></li>
                 ))
               )}
             </ul>
           </div>
 
           <div>
-            <h4 className="text-[10px] font-black uppercase tracking-widest text-white mb-6">Institucional</h4>
-            <ul className="space-y-3 text-sm text-gray-400">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-yellow-400 mb-5">Institucional</h4>
+            <ul className="space-y-3 text-sm text-gray-300">
               <li>
-                <button type="button" onClick={() => onNavigateHome?.('about')} className="hover:text-brand-green transition-colors">
+                <button type="button" onClick={() => onNavigateHome?.('about')} className="hover:text-red-400 transition-colors">
                   Sobre a Ambiental
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigateHome?.('regions')} className="hover:text-brand-green transition-colors">
+                <button type="button" onClick={() => onNavigateHome?.('regions')} className="hover:text-red-400 transition-colors">
                   Regiões Atendidas
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigateHome?.('services')} className="hover:text-brand-green transition-colors">
+                <button type="button" onClick={() => onNavigateHome?.('services')} className="hover:text-red-400 transition-colors">
                   Todas as Especialidades
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigateHome?.('contact')} className="hover:text-brand-green transition-colors">
+                <button type="button" onClick={() => onNavigateHome?.('contact')} className="hover:text-red-400 transition-colors">
                   Solicitar Orçamento
                 </button>
               </li>

@@ -329,7 +329,7 @@ function App() {
           </div>
         </div>
         <div className="mt-16 text-center">
-          <h2 className="text-white font-black text-2xl uppercase tracking-[0.4em]">Ambiental</h2>
+          <h2 className="font-display text-yellow-400 font-extrabold text-2xl uppercase tracking-[0.4em]">Ambiental</h2>
           <p className="text-brand-green font-black text-[10px] uppercase tracking-[0.6em] mt-3">Carregando Ecossistema</p>
         </div>
       </div>
@@ -350,12 +350,12 @@ function App() {
       
       <button 
         onClick={() => setIsAdminOpen(true)}
-        className="fixed top-24 left-4 z-[40] bg-white shadow-2xl border border-gray-100 p-2 pr-4 rounded-full flex items-center gap-2 hover:bg-slate-50 transition-all text-gray-500 hover:text-brand-green group"
+        className="fixed top-24 left-4 z-[40] bg-white shadow-2xl border border-gray-100 p-2 pr-4 rounded-full flex items-center gap-2 hover:bg-red-600 hover:border-red-600 hover:text-white transition-all text-gray-600 group"
       >
-        <div className="bg-gray-100 p-1.5 rounded-full group-hover:bg-brand-green/10 transition-colors">
+        <div className="bg-gray-100 p-1.5 rounded-full group-hover:bg-white/20 transition-colors">
            <Settings size={16} className="group-hover:rotate-90 transition-transform duration-500" />
         </div>
-        <span className="text-[10px] font-black uppercase tracking-widest">Painel Admin</span>
+        <span className="text-[11px] font-bold uppercase tracking-wider">Painel Admin</span>
       </button>
 
       <div className="animate-fade-in">
@@ -372,10 +372,10 @@ function App() {
             ) : (
               <section className="py-24 bg-white">
                 <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center">
-                  <p className="text-[11px] font-black uppercase tracking-[0.25em] text-brand-green mb-4">
+                  <p className="text-xs font-bold uppercase tracking-widest text-brand-green mb-4">
                     Especialidade não encontrada
                   </p>
-                  <h1 className="text-3xl md:text-4xl font-black text-brand-blue uppercase tracking-tight mb-4">
+                  <h1 className="font-display text-3xl md:text-4xl font-extrabold text-yellow-500 tracking-tight mb-4">
                     Esta página de serviço não está disponível
                   </h1>
                   <p className="text-slate-600 mb-10">
@@ -384,7 +384,7 @@ function App() {
                   <button
                     type="button"
                     onClick={() => handleNavigateHome()}
-                    className="inline-flex items-center gap-2 px-7 py-4 rounded-2xl bg-brand-blue text-white font-black text-xs uppercase tracking-widest hover:bg-brand-dark transition-colors mb-12"
+                    className="inline-flex items-center gap-2 px-7 py-4 rounded-2xl bg-brand-blue text-white font-bold text-xs uppercase tracking-widest hover:bg-red-600 transition-colors mb-12"
                   >
                     <ArrowLeft size={16} /> Voltar ao Início
                   </button>
@@ -400,7 +400,7 @@ function App() {
                             e.preventDefault();
                             handleSelectService(slug);
                           }}
-                          className="flex items-center justify-between px-5 py-4 rounded-2xl border border-slate-200 hover:border-brand-green text-sm font-bold text-brand-blue hover:text-brand-green transition-colors"
+                          className="flex items-center justify-between px-5 py-4 rounded-2xl border border-slate-200 hover:border-red-600 text-sm font-bold text-brand-blue hover:text-red-600 transition-colors"
                         >
                           <span>{item.title}</span>
                           <ArrowRight size={16} />
@@ -473,7 +473,7 @@ function App() {
       />
       
       <WhatsAppFloat whatsapp={businessInfo.whatsapp} />
-      <ChatBot />
+      <ChatBot businessInfo={businessInfo} services={services} />
     </div>
   );
 }

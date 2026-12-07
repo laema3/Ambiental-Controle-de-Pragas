@@ -76,14 +76,14 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
           <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-500 font-medium">
             <button
               onClick={() => onNavigateHome()}
-              className="hover:text-brand-green transition-colors cursor-pointer"
+              className="hover:text-red-600 transition-colors cursor-pointer"
             >
               Início
             </button>
             <span aria-hidden="true" className="text-slate-300">/</span>
             <button
               onClick={() => onNavigateHome('services')}
-              className="hover:text-brand-green transition-colors cursor-pointer"
+              className="hover:text-red-600 transition-colors cursor-pointer"
             >
               Serviços
             </button>
@@ -93,7 +93,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
 
           <button
             onClick={() => onNavigateHome('services')}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-brand-green transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-red-600 transition-colors whitespace-nowrap"
           >
             <ArrowLeft size={15} />
             Voltar para todos os serviços
@@ -112,7 +112,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
               </p>
 
               <h1
-                className="text-4xl sm:text-5xl font-black text-brand-blue tracking-tight leading-[1.06] mb-6"
+                className="font-display text-4xl sm:text-5xl font-extrabold text-yellow-500 tracking-tight leading-[1.06] mb-6"
                 style={{ textWrap: 'balance' }}
               >
                 {page.title} em Uberaba e Região
@@ -125,7 +125,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
                 <button
                   onClick={scrollToQuote}
-                  className="px-7 py-4 bg-brand-green hover:bg-brand-dark text-white font-bold text-sm rounded-xl transition-colors inline-flex items-center justify-center gap-2.5 shadow-sm whitespace-nowrap"
+                  className="px-7 py-4 bg-brand-green hover:bg-red-600 text-white font-bold text-sm rounded-xl transition-colors inline-flex items-center justify-center gap-2.5 shadow-sm whitespace-nowrap"
                 >
                   Solicitar Orçamento Grátis
                   <ArrowRight size={17} />
@@ -135,9 +135,9 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-7 py-4 bg-white hover:bg-slate-50 text-brand-blue border border-slate-300 font-bold text-sm rounded-xl transition-colors inline-flex items-center justify-center gap-2.5 whitespace-nowrap"
+                  className="px-7 py-4 bg-white hover:bg-red-600 text-brand-blue hover:text-white border border-slate-300 hover:border-red-600 font-bold text-sm rounded-xl transition-colors inline-flex items-center justify-center gap-2.5 whitespace-nowrap group"
                 >
-                  <Phone size={16} className="text-brand-green" />
+                  <Phone size={16} className="text-brand-green group-hover:text-white transition-colors" />
                   Falar pelo WhatsApp
                 </a>
               </div>
@@ -200,7 +200,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
           {/* 4-Column Trust & Capabilities Strip below Hero Split */}
           <div className="mt-12 pt-10 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
             <div>
-              <div className="flex items-center gap-2 text-brand-blue font-bold text-sm mb-1.5">
+              <div className="flex items-center gap-2 text-yellow-600 font-bold text-sm mb-1.5">
                 <FileCheck2 size={17} className="text-brand-green shrink-0" />
                 Laudo Técnico ANVISA
               </div>
@@ -210,7 +210,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
             </div>
 
             <div>
-              <div className="flex items-center gap-2 text-brand-blue font-bold text-sm mb-1.5">
+              <div className="flex items-center gap-2 text-yellow-600 font-bold text-sm mb-1.5">
                 <ShieldCheck size={17} className="text-brand-green shrink-0" />
                 Segurança para Famílias e Pets
               </div>
@@ -220,7 +220,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
             </div>
 
             <div>
-              <div className="flex items-center gap-2 text-brand-blue font-bold text-sm mb-1.5">
+              <div className="flex items-center gap-2 text-yellow-600 font-bold text-sm mb-1.5">
                 <Clock size={17} className="text-brand-green shrink-0" />
                 Agilidade no Atendimento
               </div>
@@ -230,7 +230,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
             </div>
 
             <div>
-              <div className="flex items-center gap-2 text-brand-blue font-bold text-sm mb-1.5">
+              <div className="flex items-center gap-2 text-yellow-600 font-bold text-sm mb-1.5">
                 <MapPin size={17} className="text-brand-green shrink-0" />
                 Uberaba e Região
               </div>
@@ -252,7 +252,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                 <p className="text-xs font-semibold text-brand-green mb-2">
                   Sobre o serviço
                 </p>
-                <h2 className="text-2xl sm:text-3xl font-black text-brand-blue tracking-tight mb-6">
+                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-yellow-500 tracking-tight mb-6">
                   Como realizamos {page.title} com máxima eficácia
                 </h2>
                 <div className="space-y-4 text-slate-600 text-base leading-relaxed">
@@ -263,7 +263,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
               </div>
 
               <div className="pt-8 border-t border-slate-200">
-                <h3 className="text-lg font-bold text-brand-blue mb-5">
+                <h3 className="font-display text-lg font-bold text-yellow-500 mb-5">
                   O que este atendimento abrange
                 </h3>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -288,7 +288,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                 <p className="text-xs font-semibold text-brand-green mb-2">
                   Protocolo Ambiental
                 </p>
-                <h3 className="text-2xl font-black text-brand-blue tracking-tight mb-8">
+                <h3 className="font-display text-2xl font-extrabold text-yellow-500 tracking-tight mb-8">
                   Etapas do atendimento
                 </h3>
 
@@ -299,7 +299,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                         <span className="text-sm font-bold text-brand-green tabular-nums">
                           {step.number}.
                         </span>
-                        <h4 className="text-base font-bold text-brand-blue">
+                        <h4 className="font-display text-base font-bold text-yellow-600">
                           {step.title}
                         </h4>
                       </div>
@@ -324,7 +324,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
               <p className="text-xs font-semibold text-brand-green mb-2">
                 Diferenciais técnicos
               </p>
-              <h2 className="text-2xl sm:text-3xl font-black text-brand-blue tracking-tight mb-6">
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-yellow-500 tracking-tight mb-6">
                 Por que contratar a Ambiental
               </h2>
               <p className="text-sm text-slate-600 leading-relaxed mb-8">
@@ -346,7 +346,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
               <p className="text-xs font-semibold text-brand-green mb-2">
                 Dúvidas frequentes
               </p>
-              <h2 className="text-2xl sm:text-3xl font-black text-brand-blue tracking-tight mb-6">
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-yellow-500 tracking-tight mb-6">
                 Perguntas sobre {page.title}
               </h2>
 
@@ -361,12 +361,12 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                         aria-expanded={isOpen}
                         className="w-full flex items-center justify-between gap-4 text-left group"
                       >
-                        <span className="text-base font-bold text-brand-blue group-hover:text-brand-green transition-colors">
+                        <span className="text-base font-bold text-brand-blue group-hover:text-red-600 transition-colors">
                           {faq.question}
                         </span>
                         <ChevronDown
                           size={18}
-                          className={`text-slate-400 shrink-0 transition-transform duration-200 ${
+                          className={`text-slate-400 group-hover:text-red-600 shrink-0 transition-transform duration-200 ${
                             isOpen ? 'rotate-180 text-brand-green' : ''
                           }`}
                         />
@@ -394,13 +394,13 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                 <p className="text-xs font-semibold text-brand-green mb-2">
                   Explore outras soluções
                 </p>
-                <h2 className="text-2xl sm:text-3xl font-black text-brand-blue tracking-tight">
+                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-yellow-500 tracking-tight">
                   Outras especialidades da Ambiental
                 </h2>
               </div>
               <button
                 onClick={() => onNavigateHome('services')}
-                className="text-xs font-bold text-brand-blue hover:text-brand-green transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+                className="text-xs font-bold text-brand-blue hover:text-red-600 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 Ver visão geral na página inicial
                 <ArrowRight size={14} />
@@ -418,17 +418,17 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                       e.preventDefault();
                       onSelectService(itemSlug);
                     }}
-                    className="group bg-white rounded-2xl p-6 border border-slate-200 hover:border-brand-green transition-colors flex flex-col justify-between gap-4"
+                    className="group bg-white rounded-2xl p-6 border border-slate-200 hover:border-red-600 transition-colors flex flex-col justify-between gap-4"
                   >
                     <div>
-                      <h3 className="text-lg font-bold text-brand-blue group-hover:text-brand-green transition-colors mb-2">
+                      <h3 className="font-display text-lg font-bold text-yellow-500 group-hover:text-red-600 transition-colors mb-2">
                         {item.title}
                       </h3>
                       <p className="text-sm text-slate-600 line-clamp-2 leading-relaxed">
                         {renderFormattedText(item.description)}
                       </p>
                     </div>
-                    <span className="inline-flex items-center gap-2 text-xs font-bold text-brand-green">
+                    <span className="inline-flex items-center gap-2 text-xs font-bold text-brand-green group-hover:text-red-600 transition-colors">
                       Acessar página do serviço
                       <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                     </span>

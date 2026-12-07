@@ -169,17 +169,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                       type="button"
                       onClick={() => setIsServicesDropdownOpen(prev => !prev)}
                       aria-expanded={isServicesDropdownOpen}
-                      className={`flex items-center gap-1.5 transition-all text-[11px] font-black uppercase tracking-[0.2em] group py-2 ${
-                        isServicesActive ? 'text-brand-green' : 'text-gray-300 hover:text-brand-green'
+                      className={`flex items-center gap-1.5 transition-all text-xs font-bold uppercase tracking-wider group py-2 ${
+                        isServicesActive ? 'text-brand-green hover:text-red-400' : 'text-gray-200 hover:text-red-400'
                       }`}
                     >
-                      <span className="text-brand-green/60 group-hover:text-brand-green transition-colors">
+                      <span className="text-brand-green/70 group-hover:text-red-400 transition-colors">
                         {link.icon}
                       </span>
                       {link.name}
                       <ChevronDown
                         size={14}
-                        className={`transition-transform duration-200 ${isServicesDropdownOpen ? 'rotate-180 text-brand-green' : ''}`}
+                        className={`transition-transform duration-200 ${isServicesDropdownOpen ? 'rotate-180 text-red-400' : ''}`}
                       />
                     </button>
 
@@ -187,13 +187,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <div className="absolute left-0 top-full pt-2 w-80 z-50">
                         <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
                           <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-                            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                               Especialidades ({services.length})
                             </span>
                             <button
                               type="button"
                               onClick={() => handleNavClick('services')}
-                              className="text-[10px] font-black uppercase tracking-widest text-brand-green hover:text-brand-dark"
+                              className="text-[11px] font-bold uppercase tracking-wider text-brand-green hover:text-red-600 transition-colors"
                             >
                               Ver Todos
                             </button>
@@ -210,10 +210,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                                     e.preventDefault();
                                     handleSelectSubpage(slug);
                                   }}
-                                  className={`flex items-center justify-between px-4 py-3 text-xs font-bold transition-colors ${
+                                  className={`flex items-center justify-between px-4 py-3 text-sm font-semibold transition-colors ${
                                     isCurrent
-                                      ? 'bg-brand-green/10 text-brand-green'
-                                      : 'text-slate-700 hover:bg-slate-50 hover:text-brand-green'
+                                      ? 'bg-brand-green/10 text-brand-green hover:bg-red-50 hover:text-red-600'
+                                      : 'text-slate-700 hover:bg-red-50 hover:text-red-600'
                                   }`}
                                 >
                                   <span className="truncate pr-2">{srv.title}</span>
@@ -237,9 +237,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                     e.preventDefault();
                     handleNavClick(link.sectionId);
                   }}
-                  className="flex items-center gap-2 text-gray-300 hover:text-brand-green transition-all text-[11px] font-black uppercase tracking-[0.2em] group"
+                  className="flex items-center gap-2 text-gray-200 hover:text-red-400 transition-all text-xs font-bold uppercase tracking-wider group"
                 >
-                  <span className="text-brand-green/50 group-hover:text-brand-green transition-colors">{link.icon}</span>
+                  <span className="text-brand-green/60 group-hover:text-red-400 transition-colors">{link.icon}</span>
                   {link.name}
                 </a>
               );
@@ -247,9 +247,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             
             <button
               onClick={onOpenClientPortal}
-              className="flex items-center gap-2 px-5 py-3 bg-white/10 hover:bg-white/20 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all border border-white/10 shadow-lg"
+              className="flex items-center gap-2 px-5 py-3 bg-white/10 hover:bg-red-600 text-white rounded-xl font-bold text-xs uppercase tracking-wider transition-all border border-white/15 hover:border-red-600 shadow-lg"
             >
-              <Shield size={15} className="text-brand-green" /> Portal do Cliente
+              <Shield size={15} className="text-brand-green group-hover:text-white" /> Portal do Cliente
             </button>
 
             <a 
@@ -257,7 +257,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               onClick={handleWhatsAppClick}
-              className={`flex items-center gap-3 px-5 py-3 rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all transform hover:scale-105 shadow-xl ${isOnline ? 'bg-brand-green hover:bg-brand-dark text-white' : 'bg-gray-700 text-gray-400 pointer-events-none'}`}
+              className={`flex items-center gap-2.5 px-5 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition-all transform hover:scale-105 shadow-xl ${isOnline ? 'bg-brand-green hover:bg-red-600 text-white' : 'bg-gray-700 text-gray-400 pointer-events-none'}`}
             >
               <Phone size={15} />
               {businessInfo.whatsapp}
@@ -269,7 +269,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             type="button"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-label={isMenuOpen ? 'Fechar menu' : 'Abrir menu'}
-            className="lg:hidden text-white p-3 bg-white/5 rounded-2xl border border-white/10"
+            className="lg:hidden text-white p-3 bg-white/5 hover:bg-red-600 rounded-xl border border-white/10 transition-colors"
           >
             {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
@@ -303,7 +303,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <button
                         type="button"
                         onClick={() => handleNavClick('services')}
-                        className="w-full text-left px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest text-brand-green bg-brand-green/10"
+                        className="w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-brand-green bg-brand-green/10 hover:bg-red-600 hover:text-white transition-colors"
                       >
                         Ver Todos os Serviços
                       </button>
@@ -317,10 +317,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                               e.preventDefault();
                               handleSelectSubpage(slug);
                             }}
-                            className={`flex items-center justify-between px-4 py-2.5 rounded-xl text-xs font-bold transition-colors ${
+                            className={`flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                               activeServiceSlug === slug
-                                ? 'bg-brand-green text-white'
-                                : 'text-slate-200 hover:bg-white/10'
+                                ? 'bg-brand-green text-white hover:bg-red-600'
+                                : 'text-slate-200 hover:bg-red-600 hover:text-white'
                             }`}
                           >
                             <span>{srv.title}</span>
@@ -342,9 +342,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                   e.preventDefault();
                   handleNavClick(link.sectionId);
                 }}
-                className="flex items-center gap-5 p-5 rounded-[2rem] bg-white/5 text-white font-black uppercase tracking-[0.2em] text-xs hover:bg-brand-green/20 transition-all border border-white/5 shadow-lg"
+                className="flex items-center gap-5 p-5 rounded-2xl bg-white/5 text-white font-bold uppercase tracking-wider text-xs hover:bg-red-600 transition-all border border-white/5 shadow-lg"
               >
-                <div className="text-brand-green bg-brand-green/10 p-3 rounded-2xl">{link.icon}</div>
+                <div className="text-brand-green bg-brand-green/10 p-3 rounded-xl">{link.icon}</div>
                 {link.name}
               </a>
             );
@@ -355,9 +355,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               setIsMenuOpen(false);
               onOpenClientPortal();
             }}
-            className="flex items-center gap-5 p-5 rounded-[2rem] bg-brand-green/20 text-white font-black uppercase tracking-[0.2em] text-xs hover:bg-brand-green/35 transition-all border border-brand-green/30 shadow-lg text-left"
+            className="flex items-center gap-5 p-5 rounded-2xl bg-brand-green/20 text-white font-bold uppercase tracking-wider text-xs hover:bg-red-600 transition-all border border-brand-green/30 hover:border-red-600 shadow-lg text-left"
           >
-            <div className="text-brand-green bg-brand-green/20 p-3 rounded-2xl"><Shield size={18} /></div>
+            <div className="text-brand-green bg-brand-green/20 p-3 rounded-xl"><Shield size={18} /></div>
             Portal do Cliente / App
           </button>
 
@@ -365,7 +365,7 @@ export const Navbar: React.FC<NavbarProps> = ({
              <a 
                 href={`https://wa.me/55${businessInfo.whatsapp.replace(/\D/g, '')}`}
                 onClick={handleWhatsAppClick}
-                className="flex items-center justify-center gap-4 w-full py-5 bg-brand-green text-white rounded-[2rem] font-black uppercase tracking-widest text-[10px] shadow-2xl"
+                className="flex items-center justify-center gap-4 w-full py-5 bg-brand-green hover:bg-red-600 text-white rounded-2xl font-bold uppercase tracking-wider text-xs shadow-2xl transition-colors"
               >
                 <Phone size={18} /> Falar com Especialista
               </a>

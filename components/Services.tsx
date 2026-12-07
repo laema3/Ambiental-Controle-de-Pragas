@@ -110,11 +110,11 @@ export const Services: React.FC<ServicesProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-8">
           <div className="max-w-2xl">
-            <h2 className="text-brand-green font-black tracking-[0.3em] uppercase text-[10px] mb-4 flex items-center gap-3">
-              <span className="w-8 h-[2px] bg-brand-green"></span>
+            <h2 className="text-yellow-500 font-bold tracking-wider uppercase text-xs mb-3 flex items-center gap-3">
+              <span className="w-8 h-[2px] bg-yellow-500"></span>
               Especialidades Ambientais
             </h2>
-            <h3 className="text-4xl md:text-5xl font-black text-brand-blue uppercase tracking-tighter leading-tight">
+            <h3 className="font-display text-3xl md:text-5xl font-extrabold text-yellow-500 tracking-tight leading-tight">
               Soluções Técnicas de <br/> Alta Performance
             </h3>
           </div>
@@ -124,7 +124,7 @@ export const Services: React.FC<ServicesProps> = ({
             <div className="flex flex-wrap gap-2">
               <button 
                 onClick={() => setActiveCategory('all')}
-                className={`px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${activeCategory === 'all' ? 'bg-brand-blue text-white shadow-lg' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}
+                className={`px-5 py-2.5 rounded-xl text-xs font-bold tracking-wide transition-all ${activeCategory === 'all' ? 'bg-brand-blue text-white shadow-lg hover:bg-red-600' : 'bg-gray-100 text-gray-600 hover:bg-red-600 hover:text-white'}`}
               >
                 Todos ({allServices.length})
               </button>
@@ -132,7 +132,7 @@ export const Services: React.FC<ServicesProps> = ({
                 <button 
                   key={cat.id}
                   onClick={() => setActiveCategory(cat.id)}
-                  className={`px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${activeCategory === cat.id ? 'bg-brand-blue text-white shadow-lg' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}
+                  className={`px-5 py-2.5 rounded-xl text-xs font-bold tracking-wide transition-all ${activeCategory === cat.id ? 'bg-brand-blue text-white shadow-lg hover:bg-red-600' : 'bg-gray-100 text-gray-600 hover:bg-red-600 hover:text-white'}`}
                 >
                   {cat.name}
                 </button>
@@ -156,12 +156,12 @@ export const Services: React.FC<ServicesProps> = ({
                     key={service.id}
                     id={slug}
                     onClick={(e) => handleOpenSubpage(e, service)}
-                    className="group bg-white rounded-[2.5rem] p-10 hover:bg-brand-green transition-all duration-500 border-2 border-brand-green hover:border-brand-green hover:shadow-2xl relative overflow-hidden flex flex-col h-full animate-fade-in cursor-pointer"
+                    className="group bg-white rounded-[2rem] p-9 hover:bg-brand-green transition-all duration-300 border-2 border-brand-green hover:border-brand-green hover:shadow-2xl relative overflow-hidden flex flex-col h-full animate-fade-in cursor-pointer"
                   >
                     <div className="absolute -top-4 -right-4 w-24 h-24 bg-brand-green/5 rounded-full group-hover:bg-white/5 transition-colors"></div>
 
-                    <div className="flex items-start justify-between mb-8">
-                      <div className="w-16 h-16 bg-brand-green/10 rounded-2xl flex items-center justify-center text-brand-green group-hover:bg-white/20 group-hover:text-white transition-all transform group-hover:scale-110 group-hover:rotate-3 overflow-hidden">
+                    <div className="flex items-start justify-between mb-7">
+                      <div className="w-16 h-16 bg-brand-green/10 rounded-2xl flex items-center justify-center text-brand-green group-hover:bg-white/20 group-hover:text-white transition-all transform group-hover:scale-105 overflow-hidden">
                         {service.iconCustomUrl ? (
                           <img src={service.iconCustomUrl} className="w-full h-full object-cover" alt={service.title} referrerPolicy="no-referrer" />
                         ) : (
@@ -173,17 +173,17 @@ export const Services: React.FC<ServicesProps> = ({
                       </span>
                     </div>
 
-                    <h4 className="text-2xl font-black text-brand-blue mb-4 group-hover:text-white uppercase tracking-tighter leading-tight">
+                    <h4 className="font-display text-2xl font-bold text-yellow-500 mb-3 group-hover:text-yellow-300 tracking-tight leading-snug">
                       <a
                         href={routeHash}
                         onClick={(e) => handleOpenSubpage(e, service)}
-                        className="focus:outline-none"
+                        className="focus:outline-none hover:underline"
                       >
                         {service.title}
                       </a>
                     </h4>
                     
-                    <p className="text-gray-500 text-sm leading-relaxed group-hover:text-white/95 mb-8 flex-1">
+                    <p className="text-gray-600 text-[15px] leading-relaxed group-hover:text-white/95 mb-8 flex-1">
                       {renderFormattedText(service.description)}
                     </p>
 
@@ -191,10 +191,10 @@ export const Services: React.FC<ServicesProps> = ({
                       <a
                         href={routeHash}
                         onClick={(e) => handleOpenSubpage(e, service)}
-                        className="flex items-center gap-2.5 text-brand-green font-black text-[10px] uppercase tracking-[0.2em] group-hover:text-white transition-all"
+                        className="flex items-center gap-2.5 px-3 py-1.5 -ml-3 rounded-xl text-brand-green font-bold text-xs uppercase tracking-wider group-hover:text-white hover:!bg-red-600 hover:!text-white transition-all"
                       >
                         Ver Página
-                        <span className="w-8 h-8 rounded-full bg-brand-green/10 flex items-center justify-center group-hover:bg-white group-hover:text-brand-green group-hover:translate-x-1 transition-all">
+                        <span className="w-7 h-7 rounded-full bg-brand-green/10 flex items-center justify-center group-hover:bg-white group-hover:text-brand-green transition-all">
                           <ChevronRight size={14} />
                         </span>
                       </a>
@@ -202,7 +202,7 @@ export const Services: React.FC<ServicesProps> = ({
                       <button
                         type="button"
                         onClick={(e) => handleQuickQuote(e, service.title)}
-                        className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-brand-blue group-hover:text-white/85 group-hover:hover:text-white transition-colors"
+                        className="px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-500 group-hover:text-white/90 hover:!bg-red-600 hover:!text-white transition-colors"
                       >
                         Orçamento
                       </button>
@@ -212,7 +212,7 @@ export const Services: React.FC<ServicesProps> = ({
               })
             ) : (
               <div className="col-span-full py-20 text-center bg-slate-50 rounded-[3rem] border border-dashed border-gray-200">
-                <p className="font-black text-gray-400 uppercase tracking-widest text-xs">Nenhum serviço encontrado nesta categoria.</p>
+                <p className="font-bold text-gray-500 text-sm">Nenhum serviço encontrado nesta categoria.</p>
               </div>
             )}
           </div>

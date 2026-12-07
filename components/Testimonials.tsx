@@ -118,7 +118,7 @@ export const Testimonials: React.FC<TestimonialsProps> = ({ refreshKey }) => {
       
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="text-center mb-20">
-            <h3 className="text-3xl md:text-5xl font-black text-white uppercase tracking-tighter mb-4">
+            <h3 className="font-display text-3xl md:text-5xl font-extrabold text-yellow-400 tracking-tight mb-4">
               O que dizem nossos clientes
             </h3>
             <div className="w-20 h-1 bg-yellow-400 mx-auto rounded-full" />
@@ -151,7 +151,7 @@ export const Testimonials: React.FC<TestimonialsProps> = ({ refreshKey }) => {
                       </div>
 
                       <div className="space-y-1">
-                        <h4 className="font-black text-white text-xs md:text-sm uppercase tracking-[0.2em]">{t.name}</h4>
+                        <h4 className="font-bold text-yellow-400 text-xs md:text-sm uppercase tracking-[0.2em]">{t.name}</h4>
                         <span className="text-[9px] md:text-[10px] text-emerald-400 font-bold uppercase tracking-[0.3em]">{t.role}</span>
                       </div>
                     </div>
@@ -167,12 +167,12 @@ export const Testimonials: React.FC<TestimonialsProps> = ({ refreshKey }) => {
               <button
                 key={i}
                 onClick={() => setActiveIndex(i)}
-                className={`transition-all duration-500 ${
+                className={`transition-all duration-300 ${
                   activeIndex === i 
-                    ? 'w-10 bg-yellow-400 shadow-[0_0_15px_rgba(250,204,21,0.4)]' 
-                    : 'w-2 bg-white/20 hover:bg-white/40'
+                    ? 'w-10 bg-yellow-400 hover:bg-red-500 shadow-[0_0_15px_rgba(250,204,21,0.4)]' 
+                    : 'w-2 bg-white/25 hover:bg-red-500'
                 } h-2 rounded-full`}
-                aria-label={`Go to slide group ${i + 1}`}
+                aria-label={`Ir para grupo de depoimentos ${i + 1}`}
               />
             ))}
           </div>
@@ -180,15 +180,15 @@ export const Testimonials: React.FC<TestimonialsProps> = ({ refreshKey }) => {
           {/* Arrows */}
           <button 
             onClick={prevGroup}
-            className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-12 hidden 2xl:flex w-14 h-14 items-center justify-center text-white/30 hover:text-white hover:bg-white/5 rounded-full transition-all"
-            aria-label="Previous group"
+            className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-12 hidden 2xl:flex w-14 h-14 items-center justify-center text-white/40 hover:text-white hover:bg-red-600 rounded-full transition-all"
+            aria-label="Grupo anterior"
           >
             <ChevronLeft size={40} strokeWidth={1.5} />
           </button>
           <button 
             onClick={nextGroup}
-            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-12 hidden 2xl:flex w-14 h-14 items-center justify-center text-white/30 hover:text-white hover:bg-white/5 rounded-full transition-all"
-            aria-label="Next group"
+            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-12 hidden 2xl:flex w-14 h-14 items-center justify-center text-white/40 hover:text-white hover:bg-red-600 rounded-full transition-all"
+            aria-label="Próximo grupo"
           >
             <ChevronRight size={40} strokeWidth={1.5} />
           </button>

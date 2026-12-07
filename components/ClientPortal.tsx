@@ -220,7 +220,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
               <Shield size={24} />
             </div>
             <div>
-              <h2 className="font-black text-lg uppercase tracking-tight flex items-center gap-2">
+              <h2 className="font-display font-extrabold text-yellow-400 text-lg uppercase tracking-tight flex items-center gap-2">
                 Portal do Cliente <span className="text-[10px] bg-brand-green text-white px-2 py-0.5 rounded-full font-bold">App Exclusivo</span>
               </h2>
               <p className="text-xs text-slate-300 font-medium">Ambiental Controle de Pragas • Uberaba e Região</p>
@@ -257,7 +257,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
                 <div className="w-16 h-16 bg-brand-green/10 text-brand-green rounded-3xl flex items-center justify-center mx-auto mb-4">
                   <User size={32} />
                 </div>
-                <h3 className="text-2xl font-black text-slate-900 uppercase tracking-tight">Área do Cliente</h3>
+                <h3 className="font-display text-2xl font-extrabold text-yellow-500 uppercase tracking-tight">Área do Cliente</h3>
                 <p className="text-xs text-slate-500 font-medium mt-1">Acesse seu aplicativo exclusivo para acompanhar chamados, laudos, avaliações e datas de visitas.</p>
               </div>
 
@@ -366,7 +366,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
                         <span className="bg-brand-green text-white px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
                           🛡️ Garantia Ativa
                         </span>
-                        <h3 className="text-2xl sm:text-3xl font-black uppercase tracking-tight mt-3">Próxima Visita Preventiva</h3>
+                        <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-yellow-400 uppercase tracking-tight mt-3">Próxima Visita Preventiva</h3>
                         <p className="text-slate-300 text-xs sm:text-sm mt-1 max-w-lg">
                           Sua última desinsetização foi realizada em 10/03/2026. Nossa equipe entrará em contato para o reforço trimestral.
                         </p>
@@ -386,7 +386,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
                       </div>
                       <div>
                         <span className="text-slate-400 text-[10px] font-black uppercase tracking-widest">Serviços Executados</span>
-                        <h4 className="text-2xl font-black text-slate-900">2</h4>
+                        <h4 className="font-display text-2xl font-extrabold text-yellow-500">2</h4>
                       </div>
                     </div>
 
@@ -396,7 +396,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
                       </div>
                       <div>
                         <span className="text-slate-400 text-[10px] font-black uppercase tracking-widest">Chamados Abertos</span>
-                        <h4 className="text-2xl font-black text-slate-900">{tickets.length}</h4>
+                        <h4 className="font-display text-2xl font-extrabold text-yellow-500">{tickets.length}</h4>
                       </div>
                     </div>
 
@@ -406,7 +406,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
                       </div>
                       <div>
                         <span className="text-slate-400 text-[10px] font-black uppercase tracking-widest">Avaliações Feitas</span>
-                        <h4 className="text-2xl font-black text-slate-900">1 / 2</h4>
+                        <h4 className="font-display text-2xl font-extrabold text-yellow-500">1 / 2</h4>
                       </div>
                     </div>
                   </div>
@@ -418,12 +418,12 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
                         <div className="w-12 h-12 bg-brand-green/10 text-brand-green rounded-2xl flex items-center justify-center mb-4">
                           <PlusCircle size={24} />
                         </div>
-                        <h4 className="text-lg font-black text-slate-900 uppercase tracking-tight">Precisa de Atendimento Urgente?</h4>
+                        <h4 className="font-display text-lg font-extrabold text-yellow-500 uppercase tracking-tight">Precisa de Atendimento Urgente?</h4>
                         <p className="text-xs text-slate-500 mt-2">Abra um chamado técnico para dedetização corretiva, controle de roedores ou vistoria.</p>
                       </div>
                       <button 
                         onClick={() => setActiveTab('tickets')}
-                        className="mt-6 flex items-center justify-between w-full px-5 py-3.5 bg-slate-50 hover:bg-brand-green hover:text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all text-slate-700 group"
+                        className="mt-6 flex items-center justify-between w-full px-5 py-3.5 bg-slate-50 hover:bg-red-600 hover:text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all text-slate-700 group"
                       >
                         Abrir Novo Chamado <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform" />
                       </button>
@@ -434,7 +434,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
                         <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mb-4">
                           <Instagram size={24} />
                         </div>
-                        <h4 className="text-lg font-black text-slate-900 uppercase tracking-tight">Acompanhe as Redes Sociais</h4>
+                        <h4 className="font-display text-lg font-extrabold text-yellow-500 uppercase tracking-tight">Acompanhe as Redes Sociais</h4>
                         <p className="text-xs text-slate-500 mt-2">Fique por dentro das últimas postagens, dicas de prevenção e novidades da Ambiental no Instagram.</p>
                       </div>
                       <button 
@@ -453,7 +453,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
               {activeTab === 'tickets' && (
                 <div className="space-y-6 animate-fade-in max-w-3xl mx-auto">
                   <div className="bg-white p-6 sm:p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
-                    <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight mb-2">Abrir Chamado / Solicitação</h3>
+                    <h3 className="font-display text-xl font-extrabold text-yellow-500 uppercase tracking-tight mb-2">Abrir Chamado / Solicitação</h3>
                     <p className="text-xs text-slate-500 mb-6">Nossa equipe técnica receberá seu chamado instantaneamente e entrará em contato para agendamento.</p>
 
                     {ticketSuccess && (
@@ -530,7 +530,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
 
                   {/* Existing Tickets list */}
                   <div className="bg-white p-6 sm:p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
-                    <h4 className="text-lg font-black text-slate-900 uppercase tracking-tight mb-4">Meus Chamados Abertos</h4>
+                    <h4 className="font-display text-lg font-extrabold text-yellow-500 uppercase tracking-tight mb-4">Meus Chamados Abertos</h4>
                     {tickets.length === 0 ? (
                       <p className="text-xs text-slate-400 text-center py-6">Nenhum chamado aberto recentemente.</p>
                     ) : (
@@ -547,7 +547,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
                                 </span>
                                 <span className="text-[10px] text-slate-400 font-bold">{new Date(t.created_at).toLocaleDateString()}</span>
                               </div>
-                              <h5 className="font-black text-slate-900 text-sm">{t.subject}</h5>
+                              <h5 className="font-bold text-yellow-600 text-sm">{t.subject}</h5>
                               <p className="text-xs text-slate-600 mt-1">{t.description}</p>
                             </div>
                             <span className="text-xs font-bold text-brand-green bg-emerald-50 px-3 py-1.5 rounded-xl">
@@ -565,7 +565,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
               {activeTab === 'history' && (
                 <div className="space-y-6 animate-fade-in max-w-4xl mx-auto">
                   <div className="bg-white p-6 sm:p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
-                    <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight mb-2">Histórico de Atendimentos & Laudos</h3>
+                    <h3 className="font-display text-xl font-extrabold text-yellow-500 uppercase tracking-tight mb-2">Histórico de Atendimentos & Laudos</h3>
                     <p className="text-xs text-slate-500 mb-6">Consulte seus certificados digitais ANVISA, produtos aplicados, técnico responsável e avalie cada serviço executado.</p>
 
                     <div className="space-y-6">
@@ -578,7 +578,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
                               </span>
                               <span className="text-xs font-bold text-slate-400">Data: {service.date}</span>
                             </div>
-                            <h4 className="text-lg font-black text-slate-900">{service.title}</h4>
+                            <h4 className="font-display text-lg font-extrabold text-yellow-500">{service.title}</h4>
                             <p className="text-xs text-slate-600"><strong>Técnico:</strong> {service.technician} | <strong>Certificado:</strong> <span className="text-brand-green font-mono font-bold">{service.certificateNumber}</span></p>
                             <p className="text-[11px] text-slate-500 bg-white p-3 rounded-xl border border-slate-200">
                               <strong>Produtos:</strong> {service.productsUsed}
@@ -620,7 +620,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
                     <div className="w-14 h-14 bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white rounded-3xl flex items-center justify-center mx-auto mb-3 shadow-lg">
                       <Instagram size={28} />
                     </div>
-                    <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">Redes Sociais & Dicas da Ambiental</h3>
+                    <h3 className="font-display text-xl font-extrabold text-yellow-500 uppercase tracking-tight">Redes Sociais & Dicas da Ambiental</h3>
                     <p className="text-xs text-slate-500 mt-1">Acompanhe nossas postagens oficiais, dicas de prevenção contra pragas urbanas e novidades no Instagram.</p>
                   </div>
 
@@ -632,7 +632,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
                             AM
                           </div>
                           <div>
-                            <h5 className="font-black text-slate-900 text-xs uppercase tracking-tight">Ambiental Controle de Pragas</h5>
+                            <h5 className="font-bold text-yellow-600 text-xs uppercase tracking-tight">Ambiental Controle de Pragas</h5>
                             <p className="text-[10px] text-slate-400">Uberaba e Região • {post.date}</p>
                           </div>
                         </div>
@@ -666,7 +666,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
               {activeTab === 'notifications' && (
                 <div className="space-y-6 animate-fade-in max-w-3xl mx-auto">
                   <div className="bg-white p-6 sm:p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
-                    <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight mb-2">Central de Notificações & Visitas</h3>
+                    <h3 className="font-display text-xl font-extrabold text-yellow-500 uppercase tracking-tight mb-2">Central de Notificações & Visitas</h3>
                     <p className="text-xs text-slate-500 mb-6">Alertas automáticos sobre o vencimento de garantias e lembretes de visitas preventivas.</p>
 
                     <div className="space-y-4">
@@ -675,7 +675,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
                           <Bell size={20} />
                         </div>
                         <div>
-                          <h5 className="font-black text-emerald-900 text-xs uppercase tracking-tight">Lembrete de Visita Preventiva</h5>
+                          <h5 className="font-bold text-yellow-600 text-xs uppercase tracking-tight">Lembrete de Visita Preventiva</h5>
                           <p className="text-xs text-emerald-700 mt-1">Sua próxima visita preventiva trimestral está agendada para daqui a 23 dias (10/06/2026). Nossa equipe entrará em contato para confirmar o horário.</p>
                           <span className="text-[10px] text-emerald-600 font-bold block mt-2">Hoje, 09:00</span>
                         </div>
@@ -686,7 +686,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
                           <CheckCircle2 size={20} />
                         </div>
                         <div>
-                          <h5 className="font-black text-blue-900 text-xs uppercase tracking-tight">Serviço Concluído & Laudo Disponível</h5>
+                          <h5 className="font-bold text-yellow-600 text-xs uppercase tracking-tight">Serviço Concluído & Laudo Disponível</h5>
                           <p className="text-xs text-blue-700 mt-1">O certificado digital ANVISA do serviço de Desinsetização de 10/03/2026 já está disponível para download na aba Histórico.</p>
                           <span className="text-[10px] text-blue-600 font-bold block mt-2">12 de Março, 14:30</span>
                         </div>
@@ -708,11 +708,11 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
           <div className="bg-white p-8 rounded-[2.5rem] shadow-2xl max-w-md w-full animate-fade-in relative">
             <button 
               onClick={() => setReviewModalOpen(false)}
-              className="absolute top-6 right-6 text-slate-400 hover:text-slate-600"
+              className="absolute top-6 right-6 text-slate-400 hover:text-red-600"
             >
               ✕
             </button>
-            <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight mb-1">Avaliar Serviço</h3>
+            <h3 className="font-display text-xl font-extrabold text-yellow-500 uppercase tracking-tight mb-1">Avaliar Serviço</h3>
             <p className="text-xs text-slate-500 mb-6">{selectedServiceForReview.title}</p>
 
             <form onSubmit={handleSubmitReview} className="space-y-4">

@@ -1,72 +1,70 @@
-import { GoogleGenAI } from "@google/genai";
+export interface AssistantHistoryItem {
+  role: 'user' | 'model';
+  content: string;
+}
 
-let aiInstance: GoogleGenAI | null = null;
+export interface AssistantContext {
+  whatsapp?: string;
+  address?: string;
+  services?: string[];
+}
 
-// @ts-ignore
-const getAI = () => {
-  if (aiInstance) return aiInstance;
-  
-  // 1. Tenta do LocalStorage (definido pelo usuário)
-  const localKey = typeof window !== 'undefined' ? localStorage.getItem('gemini_api_key') : null;
+export interface AssistantResponse {
+  reply?: string;
+  error?: string;
+  code?: string;
+}
 
-  // 2. Tenta das variáveis de ambiente
-  // @ts-ignore
-  const envKey = (typeof __API_KEY__ !== 'undefined' ? __API_KEY__ : '') || process.env.API_KEY || process.env.GEMINI_API_KEY;
-  
-  const apiKey = localKey || envKey;
-  
-  if (!apiKey) {
-    console.warn("Gemini API Key not found. Chatbot will not work.");
-    return null;
-  }
-  
-  aiInstance = new GoogleGenAI({ apiKey });
-  return aiInstance;
-};
+export const sendMessageToAssistant = async (
+  message: string,
+  history: AssistantHistoryItem[],
+  context?: AssistantContext
+): Promise<AssistantResponse> => {
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        message,
+        history,
+        context,
+      }),
+    });
 
-export const setManualApiKey = (key: string) => {
-  if (typeof window !== 'undefined') {
-    localStorage.setItem('gemini_api_key', key);
-    aiInstance = null; // Força recriação da instância
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      return {
+        error:
+          data.error ||
+          'Não foi possível conectar ao assistente no momento. Tente novamente ou fale pelo WhatsApp.',
+        code: data.code,
+      };
+    }
+
+    return {
+      reply: data.reply,
+    };
+  } catch (error) {
+    console.error('Erro ao comunicar com /api/chat:', error);
+    return {
+      error:
+        'Não foi possível conectar ao servidor do assistente. Verifique sua conexão ou fale direto pelo WhatsApp.',
+    };
   }
 };
 
 export const sendMessageToGemini = async (
-  message: string, 
+  message: string,
   history: { role: 'user' | 'model'; parts: { text: string }[] }[]
 ): Promise<string> => {
-  try {
-    const ai = getAI();
-    if (!ai) {
-        return "Desculpe, o chat está temporariamente indisponível (Chave de API não configurada).";
-    }
+  const normalizedHistory: AssistantHistoryItem[] = history.map((item) => ({
+    role: item.role,
+    content: item.parts.map((p) => p.text).join(' '),
+  }));
 
-    const model = ai.getGenerativeModel({
-      model: 'gemini-2.0-flash',
-      systemInstruction: `Você é o "Ambiental Bot", um assistente virtual especialista da empresa Ambiental Controle de Pragas.
-        
-        Seu tom deve ser: Profissional, empático, seguro e educativo.
-        
-        Suas funções:
-        1. Explicar riscos de pragas (cupins, baratas, ratos, escorpiões, pombos, formigas).
-        2. Explicar métodos de dedetização (gel, pulverização, iscas) de forma simples.
-        3. Enfatizar a segurança dos produtos (biodegradáveis, seguros para pets e crianças após período de reentrada).
-        4. Incentivar o agendamento de uma visita técnica ou orçamento.
-        5. Se perguntarem preço, diga que depende da infestação e da área, mas que você pode ajudar a entender os sinais do problema.
-        
-        Nunca invente preços. Sempre direcione para o botão de "Solicitar Orçamento" para valores exatos.
-        Responda de forma concisa e use formatação markdown leve (negrito) para destacar pontos importantes.`,
-    });
-
-    const chat = model.startChat({
-      history: history 
-    });
-
-    const result = await chat.sendMessage(message);
-    return result.response.text() || "Desculpe, não consegui processar sua resposta no momento.";
-
-  } catch (error) {
-    console.error("Erro ao comunicar com Gemini:", error);
-    return "Desculpe, ocorreu um erro na comunicação. Tente novamente mais tarde.";
-  }
+  const result = await sendMessageToAssistant(message, normalizedHistory);
+  return result.reply || result.error || 'Não foi possível processar sua mensagem.';
 };

@@ -39,11 +39,11 @@ export const About: React.FC<AboutProps> = ({ title, description, imageUrl }) =>
           </div>
           
           <div className="order-1 md:order-2">
-            <h2 className="text-brand-green font-black tracking-[0.3em] uppercase text-[10px] mb-4">Quem Somos</h2>
-            <h3 className="text-3xl md:text-5xl font-black text-brand-blue uppercase tracking-tighter mb-8 leading-tight">
+            <h2 className="text-yellow-500 font-bold tracking-wider uppercase text-xs mb-3">Quem Somos</h2>
+            <h3 className="font-display text-3xl md:text-5xl font-extrabold text-yellow-500 tracking-tight mb-7 leading-tight">
               {title || "Excelência em Controle de Pragas"}
             </h3>
-            <div className="space-y-6 text-gray-700 leading-relaxed text-base md:text-lg">
+            <div className="space-y-5 text-gray-700 leading-relaxed text-base md:text-lg">
               {description ? (
                 description.split('\n').map((paragraph, idx) => (
                   <p key={idx}>{paragraph}</p>
@@ -62,12 +62,12 @@ export const About: React.FC<AboutProps> = ({ title, description, imageUrl }) =>
             
             <div className="mt-12 grid grid-cols-2 gap-10 border-t border-gray-100 pt-10">
               <div>
-                <h4 className="text-5xl font-black text-brand-green mb-3">+15</h4>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Anos de Experiência</p>
+                <h4 className="font-display text-5xl font-extrabold text-yellow-500 mb-2 tabular-nums">+15</h4>
+                <p className="text-xs font-bold uppercase tracking-wider text-gray-500">Anos de Experiência</p>
               </div>
               <div>
-                <h4 className="text-5xl font-black text-brand-green mb-3">+5k</h4>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Clientes Atendidos</p>
+                <h4 className="font-display text-5xl font-extrabold text-yellow-500 mb-2 tabular-nums">+5k</h4>
+                <p className="text-xs font-bold uppercase tracking-wider text-gray-500">Clientes Atendidos</p>
               </div>
             </div>
           </div>

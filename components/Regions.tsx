@@ -62,11 +62,11 @@ export const Regions: React.FC<RegionsProps> = ({ title, description, imageUrl, 
             transition={{ duration: 0.8 }}
             className="order-1"
           >
-            <h2 className="text-brand-green font-black tracking-[0.3em] uppercase text-[10px] mb-4">Onde Atuamos</h2>
-            <h3 className="text-3xl md:text-5xl font-black text-brand-blue uppercase tracking-tighter mb-8 leading-none">
+            <h2 className="text-yellow-500 font-bold tracking-wider uppercase text-xs mb-3">Onde Atuamos</h2>
+            <h3 className="font-display text-3xl md:text-5xl font-extrabold text-yellow-500 tracking-tight mb-7 leading-tight">
               {title || "Regiões Atendidas"}
             </h3>
-            <div className="space-y-6 text-gray-600 leading-relaxed text-lg">
+            <div className="space-y-5 text-gray-600 leading-relaxed text-base md:text-lg">
               {description ? (
                 description.split('\n').map((paragraph, idx) => (
                   <p key={idx}>{paragraph}</p>
@@ -83,25 +83,21 @@ export const Regions: React.FC<RegionsProps> = ({ title, description, imageUrl, 
               )}
             </div>
             
-            <div className="mt-10 p-8 bg-white rounded-[2rem] border border-slate-100 shadow-sm">
-               <div className="flex items-center gap-4 mb-6">
+            <div className="mt-10 p-8 bg-white rounded-3xl border border-slate-200/80 shadow-sm">
+               <div className="flex items-center gap-4 mb-5">
                  <div className="w-10 h-10 bg-brand-green/10 rounded-xl flex items-center justify-center text-brand-green">
                    <MapPin size={20} />
                  </div>
-                 <h4 className="font-black text-brand-blue uppercase tracking-widest text-xs">Cidades Atendidas</h4>
+                 <h4 className="font-display font-bold text-yellow-600 uppercase tracking-wider text-xs">Cidades Atendidas</h4>
                </div>
-               <div className="flex flex-wrap gap-2">
+               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-slate-700 font-medium">
                  {cities.map((city, idx) => (
-                   <motion.span 
-                    key={idx}
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    whileInView={{ opacity: 1, scale: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: idx * 0.1 }}
-                    className="px-4 py-2 bg-slate-50 text-slate-600 rounded-xl text-[10px] font-black uppercase tracking-widest border border-slate-100 hover:border-brand-green hover:text-brand-green transition-colors cursor-default"
-                   >
-                     {city}
-                   </motion.span>
+                   <React.Fragment key={idx}>
+                     <span>{city}</span>
+                     {idx < cities.length - 1 && (
+                       <span aria-hidden="true" className="text-slate-300">·</span>
+                     )}
+                   </React.Fragment>
                  ))}
                </div>
             </div>
