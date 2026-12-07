@@ -626,8 +626,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
 
                   <div className="space-y-6">
                     {socialPosts.map(post => (
-                      <div key={post.id} className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden">
-                        <div className="p-4 flex items-center gap-3 border-b border-slate-50">
+                      <div key={post.id} className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm p-6 sm:p-8">
+                        <div className="flex items-center gap-3 border-b border-slate-100 pb-4 mb-4">
                           <div className="w-10 h-10 rounded-full bg-brand-green/20 text-brand-green flex items-center font-black justify-center">
                             AM
                           </div>
@@ -637,13 +637,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({ isOpen, onClose, bus
                           </div>
                         </div>
 
-                        <div className="relative aspect-video sm:aspect-[16/9] overflow-hidden bg-slate-100">
-                          <img src={post.image} alt="Post" className="w-full h-full object-cover" />
-                        </div>
-
-                        <div className="p-6">
-                          <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">{post.caption}</p>
-                          <div className="flex items-center justify-between mt-4 pt-4 border-t border-slate-50 text-xs text-slate-500 font-bold">
+                        <div>
+                          <p className="text-sm sm:text-base text-slate-800 leading-relaxed font-medium">{post.caption}</p>
+                          <div className="flex items-center justify-between mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500 font-bold">
                             <span className="flex items-center gap-1.5 text-rose-500">❤️ {post.likes} curtidas</span>
                             <span className="flex items-center gap-1.5">💬 {post.comments} comentários</span>
                             <a 
