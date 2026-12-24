@@ -2,7 +2,7 @@
 import React from 'react';
 import { Facebook, Instagram, Linkedin, MapPin, Phone } from 'lucide-react';
 import { ServiceItem } from '../types';
-import { getServiceSlug, getServiceRouteHash } from '../utils/serviceCatalog';
+import { getServiceSlug, getServiceRoutePath } from '../utils/serviceCatalog';
 
 interface FooterProps {
   businessInfo: {
@@ -118,13 +118,14 @@ export const Footer: React.FC<FooterProps> = ({
                   return (
                     <li key={service.id}>
                       <a
-                        href={getServiceRouteHash(slug)}
+                        href={getServiceRoutePath(slug)}
                         onClick={(e) => {
                           e.preventDefault();
                           if (onSelectService) {
                             onSelectService(slug);
                           } else {
-                            window.location.hash = getServiceRouteHash(slug);
+                            window.history.pushState({ serviceSlug: slug }, '', getServiceRoutePath(slug));
+                            window.dispatchEvent(new PopStateEvent('popstate'));
                           }
                         }}
                         className="hover:text-red-400 transition-colors"
@@ -135,7 +136,7 @@ export const Footer: React.FC<FooterProps> = ({
                   );
                 })
               ) : (
-                ['Dedetização', 'Descupinização', 'Desratização', 'Desinsetização', 'Limpeza de Caixa d\'Água', 'Sanitização', 'Desentupimento', 'Dengue'].map(s => (
+                ['Dedetização', 'Escorpiões', 'Descupinização', 'Desratização', 'Desinsetização', "Limpeza de Caixa d'Água", 'Sanitização', 'Desentupimento', 'Dengue'].map(s => (
                   <li key={s}><a href="#services" className="hover:text-red-400 transition-colors">{s}</a></li>
                 ))
               )}

@@ -8,13 +8,14 @@ import {
   ShieldCheck,
   MapPin,
   FileCheck2,
-  Clock
+  Clock,
+  AlertTriangle
 } from 'lucide-react';
 import { ServiceItem } from '../types';
 import {
   buildServiceSubpageData,
   getServiceSlug,
-  getServiceRouteHash,
+  getServiceRoutePath,
   renderFormattedText
 } from '../utils/serviceCatalog';
 import { ContactForm } from './ContactForm';
@@ -56,6 +57,11 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
   const otherServices = allServices.filter(s => getServiceSlug(s) !== page.slug);
 
   const whatsappNumber = (businessInfo.whatsapp || '34988551726').replace(/\D/g, '');
+  const whatsappDisplay = businessInfo.whatsapp
+    ? businessInfo.whatsapp.includes('(')
+      ? businessInfo.whatsapp
+      : `(34) ${businessInfo.whatsapp.replace(/^34\s*/, '')}`
+    : '(34) 98855-1726';
   const whatsappMessage = encodeURIComponent(
     `Olá! Gostaria de solicitar um orçamento para *${page.title}* em Uberaba e região.`
   );
@@ -115,7 +121,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                 className="font-display text-4xl sm:text-5xl font-extrabold text-yellow-500 tracking-tight leading-[1.06] mb-6"
                 style={{ textWrap: 'balance' }}
               >
-                {page.title} em Uberaba e Região
+                {page.pageHeading || `${page.title} em Uberaba e Região`}
               </h1>
 
               <p className="text-base sm:text-lg text-slate-600 leading-relaxed mb-8 max-w-xl">
@@ -123,23 +129,47 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
               </p>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
-                <button
-                  onClick={scrollToQuote}
-                  className="px-7 py-4 bg-brand-green hover:bg-red-600 text-white font-bold text-sm rounded-xl transition-colors inline-flex items-center justify-center gap-2.5 shadow-sm whitespace-nowrap"
-                >
-                  Solicitar Orçamento Grátis
-                  <ArrowRight size={17} />
-                </button>
+                {page.heroWhatsappPrimary ? (
+                  <>
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-7 py-4 bg-brand-green hover:bg-red-600 text-white font-bold text-sm rounded-xl transition-colors inline-flex items-center justify-center gap-2.5 shadow-sm whitespace-nowrap"
+                    >
+                      <Phone size={16} />
+                      Falar no WhatsApp {whatsappDisplay}
+                    </a>
 
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-7 py-4 bg-white hover:bg-red-600 text-brand-blue hover:text-white border border-slate-300 hover:border-red-600 font-bold text-sm rounded-xl transition-colors inline-flex items-center justify-center gap-2.5 whitespace-nowrap group"
-                >
-                  <Phone size={16} className="text-brand-green group-hover:text-white transition-colors" />
-                  Falar pelo WhatsApp
-                </a>
+                    <button
+                      onClick={scrollToQuote}
+                      className="px-7 py-4 bg-white hover:bg-red-600 text-brand-blue hover:text-white border border-slate-300 hover:border-red-600 font-bold text-sm rounded-xl transition-colors inline-flex items-center justify-center gap-2.5 whitespace-nowrap"
+                    >
+                      Solicitar Inspeção
+                      <ArrowRight size={17} />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      onClick={scrollToQuote}
+                      className="px-7 py-4 bg-brand-green hover:bg-red-600 text-white font-bold text-sm rounded-xl transition-colors inline-flex items-center justify-center gap-2.5 shadow-sm whitespace-nowrap"
+                    >
+                      Solicitar Orçamento Grátis
+                      <ArrowRight size={17} />
+                    </button>
+
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-7 py-4 bg-white hover:bg-red-600 text-brand-blue hover:text-white border border-slate-300 hover:border-red-600 font-bold text-sm rounded-xl transition-colors inline-flex items-center justify-center gap-2.5 whitespace-nowrap group"
+                    >
+                      <Phone size={16} className="text-brand-green group-hover:text-white transition-colors" />
+                      Falar pelo WhatsApp
+                    </a>
+                  </>
+                )}
               </div>
 
               <div className="mt-8 pt-6 border-t border-slate-100 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-slate-500">
@@ -253,7 +283,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                   Sobre o serviço
                 </p>
                 <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-yellow-500 tracking-tight mb-6">
-                  Como realizamos {page.title} com máxima eficácia
+                  {page.overviewHeading || `Como realizamos ${page.title} com máxima eficácia`}
                 </h2>
                 <div className="space-y-4 text-slate-600 text-base leading-relaxed">
                   {page.longDescription.map((paragraph, idx) => (
@@ -264,7 +294,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
 
               <div className="pt-8 border-t border-slate-200">
                 <h3 className="font-display text-lg font-bold text-yellow-500 mb-5">
-                  O que este atendimento abrange
+                  {page.targetsHeading || 'O que este atendimento abrange'}
                 </h3>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {page.targets.map((target, idx) => (
@@ -280,6 +310,35 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                   ))}
                 </ul>
               </div>
+
+              {page.emergencyAlert && (
+                <div className="rounded-3xl bg-red-50 border-2 border-red-200 p-7 sm:p-8">
+                  <div className="flex items-start gap-3.5 mb-3">
+                    <div className="w-10 h-10 rounded-xl bg-red-600 text-white flex items-center justify-center shrink-0">
+                      <AlertTriangle size={20} />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-wider text-red-700 mb-1">
+                        Orientação de Emergência · SAMU 192
+                      </p>
+                      <h3 className="font-display text-2xl font-extrabold text-yellow-600 tracking-tight">
+                        {page.emergencyAlert.title}
+                      </h3>
+                    </div>
+                  </div>
+                  <p className="text-sm sm:text-base font-semibold text-red-950 leading-relaxed mb-4">
+                    {page.emergencyAlert.lead}
+                  </p>
+                  <ul className="space-y-2.5 text-sm text-red-900">
+                    {page.emergencyAlert.points.map((point, idx) => (
+                      <li key={idx} className="flex items-start gap-2.5">
+                        <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-red-600 shrink-0" />
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
 
             {/* Right: Editorial Numbered Protocol */}
@@ -289,7 +348,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                   Protocolo Ambiental
                 </p>
                 <h3 className="font-display text-2xl font-extrabold text-yellow-500 tracking-tight mb-8">
-                  Etapas do atendimento
+                  {page.methodologyHeading || 'Etapas do atendimento'}
                 </h3>
 
                 <div className="divide-y divide-slate-200/80">
@@ -309,6 +368,14 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                     </div>
                   ))}
                 </div>
+
+                {page.methodologyNote && (
+                  <div className="mt-8 pt-6 border-t border-slate-200">
+                    <p className="text-sm text-slate-700 font-medium bg-amber-50 border border-amber-200 rounded-2xl p-4 leading-relaxed">
+                      {page.methodologyNote}
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -325,7 +392,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                 Diferenciais técnicos
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-yellow-500 tracking-tight mb-6">
-                Por que contratar a Ambiental
+                {page.benefitsHeading || 'Por que contratar a Ambiental'}
               </h2>
               <p className="text-sm text-slate-600 leading-relaxed mb-8">
                 Mais de 15 anos de experiência protegendo residências, condomínios e empresas com rigor sanitário e atendimento próximo.
@@ -347,7 +414,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                 Dúvidas frequentes
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-yellow-500 tracking-tight mb-6">
-                Perguntas sobre {page.title}
+                {page.faqsHeading || `Perguntas sobre ${page.title}`}
               </h2>
 
               <div className="divide-y divide-slate-200 border-y border-slate-200">
@@ -385,6 +452,44 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
         </div>
       </section>
 
+      {/* Direct Inspection Callout (e.g. Escorpiões) */}
+      {page.inspectionCta && (
+        <section className="py-14 bg-brand-blue text-white border-b border-white/10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+              <div className="max-w-2xl">
+                <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-yellow-400 tracking-tight mb-3">
+                  {page.inspectionCta.title}
+                </h2>
+                <p className="text-slate-200 text-base leading-relaxed mb-4">
+                  {page.inspectionCta.summary}
+                </p>
+                <div className="space-y-1.5 text-sm text-slate-300">
+                  <p className="font-semibold text-white">
+                    {businessInfo.address || 'Rua Ibiá, 159, Fabrício, Uberaba/MG'} | {businessInfo.fixedPhone || '(34) 3321-5329'}
+                  </p>
+                  <p>
+                    <span className="text-yellow-400 font-semibold">Horário:</span> {page.inspectionCta.hours}
+                  </p>
+                </div>
+              </div>
+
+              <div className="shrink-0">
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2.5 px-8 py-4 bg-brand-green hover:bg-red-600 text-white font-bold text-sm rounded-xl transition-colors shadow-lg whitespace-nowrap"
+                >
+                  <Phone size={17} />
+                  {page.inspectionCta.buttonLabel}
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Other Services Directory */}
       {otherServices.length > 0 && (
         <section className="py-16 bg-slate-50">
@@ -413,7 +518,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                 return (
                   <a
                     key={item.id}
-                    href={getServiceRouteHash(itemSlug)}
+                    href={getServiceRoutePath(itemSlug)}
                     onClick={(e) => {
                       e.preventDefault();
                       onSelectService(itemSlug);

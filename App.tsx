@@ -27,13 +27,14 @@ import {
   mergeServicesWithDefaults,
   parseServiceSlugFromLocation,
   getServiceSlug,
-  getServiceRouteHash,
+  getServiceRoutePath,
+  buildServiceSubpageData,
   stripMarkdownBold
 } from './utils/serviceCatalog';
 
 const DEFAULT_PAGE_TITLE = 'Ambiental Controle de Pragas | Dedetização em Uberaba e Região';
 const DEFAULT_PAGE_DESCRIPTION =
-  'Especialistas em dedetização, descupinização, desratização, desinsetização, limpeza de caixa d\'água, sanitização, desentupimento e combate à dengue em Uberaba e região.';
+  'Especialistas em dedetização, controle de escorpiões, descupinização, desratização, desinsetização, limpeza de caixa d\'água, sanitização, desentupimento e combate à dengue em Uberaba e região.';
 
 function App() {
   const [heroImage, setHeroImage] = useState<string | string[]>([
@@ -78,11 +79,16 @@ function App() {
     facebookPixelId: ""
   });
 
-  // Sync route on browser back/forward and hash changes
+  // Sync route on browser back/forward and upgrade any legacy #/servico/ link to a clean URL
   useEffect(() => {
     const syncRoute = () => {
-      setActiveServiceSlug(parseServiceSlugFromLocation());
+      const parsed = parseServiceSlugFromLocation();
+      if (parsed && window.location.hash.startsWith('#/servico/')) {
+        window.history.replaceState({ serviceSlug: parsed }, '', getServiceRoutePath(parsed));
+      }
+      setActiveServiceSlug(parsed);
     };
+    syncRoute();
     window.addEventListener('hashchange', syncRoute);
     window.addEventListener('popstate', syncRoute);
     return () => {
@@ -92,10 +98,10 @@ function App() {
   }, []);
 
   const handleSelectService = useCallback((slug: string) => {
-    const normalizedHash = getServiceRouteHash(slug);
+    const targetPath = getServiceRoutePath(slug);
     setActiveServiceSlug(slug);
-    if (window.location.hash !== normalizedHash) {
-      window.location.hash = normalizedHash;
+    if (window.location.pathname !== targetPath || window.location.hash) {
+      window.history.pushState({ serviceSlug: slug }, '', targetPath);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -104,10 +110,8 @@ function App() {
     const wasOnSubpage = Boolean(activeServiceSlug);
     setActiveServiceSlug(null);
 
-    if (window.location.pathname.startsWith('/servico/')) {
+    if (window.location.pathname !== '/' || window.location.hash.startsWith('#/servico/')) {
       window.history.pushState(null, '', '/');
-    } else if (window.location.hash.startsWith('#/servico/')) {
-      window.history.pushState(null, '', window.location.pathname + window.location.search);
     }
 
     const scrollTarget = () => {
@@ -139,24 +143,92 @@ function App() {
     return CORE_DEFAULT_SERVICES.find(s => getServiceSlug(s) === activeServiceSlug) || null;
   }, [activeServiceSlug, services]);
 
-  // Dynamic document title & meta description per subpage
+  // Dynamic document title, meta description, canonical URL, OG/Twitter tags & JSON-LD per real page
   useEffect(() => {
-    const metaDesc = document.querySelector("meta[name='description']");
-    if (activeService) {
-      document.title = `${activeService.title} em Uberaba | Ambiental Controle de Pragas`;
-      if (metaDesc) {
-        metaDesc.setAttribute(
-          'content',
-          stripMarkdownBold(activeService.description).slice(0, 155)
-        );
-      }
-    } else {
-      document.title = DEFAULT_PAGE_TITLE;
-      if (metaDesc) {
-        metaDesc.setAttribute('content', DEFAULT_PAGE_DESCRIPTION);
-      }
+    const origin = window.location.origin;
+    const setMeta = (selector: string, content: string) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute('content', content);
+    };
+
+    let canonical = document.querySelector("link[rel='canonical']") as HTMLLinkElement | null;
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
     }
-  }, [activeService]);
+
+    if (activeService) {
+      const pageData = buildServiceSubpageData(activeService);
+      const pageTitle = pageData.pageHeading
+        ? `${pageData.pageHeading} | Ambiental Controle de Pragas`
+        : `${pageData.title} em Uberaba | Ambiental Controle de Pragas`;
+      const pageDesc = stripMarkdownBold(pageData.subtitle || pageData.description).slice(0, 158);
+      const pageUrl = `${origin}${getServiceRoutePath(pageData.slug)}`;
+
+      document.title = pageTitle;
+      canonical.href = pageUrl;
+      setMeta("meta[name='description']", pageDesc);
+      setMeta("meta[property='og:title']", pageTitle);
+      setMeta("meta[property='og:description']", pageDesc);
+      setMeta("meta[property='og:url']", pageUrl);
+      setMeta("meta[name='twitter:title']", pageTitle);
+      setMeta("meta[name='twitter:description']", pageDesc);
+
+      let ldScript = document.getElementById('client-seo-jsonld') as HTMLScriptElement | null;
+      if (!ldScript) {
+        ldScript = document.createElement('script');
+        ldScript.id = 'client-seo-jsonld';
+        ldScript.type = 'application/ld+json';
+        document.head.appendChild(ldScript);
+      }
+      ldScript.textContent = JSON.stringify({
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'Service',
+            name: pageData.pageHeading || pageData.title,
+            description: pageDesc,
+            url: pageUrl,
+            provider: {
+              '@type': 'PestControlService',
+              name: 'Ambiental Controle de Pragas',
+              telephone: businessInfo.whatsapp,
+              address: businessInfo.address
+            }
+          },
+          ...(pageData.faqs.length > 0
+            ? [
+                {
+                  '@type': 'FAQPage',
+                  mainEntity: pageData.faqs.map(faq => ({
+                    '@type': 'Question',
+                    name: faq.question,
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: faq.answer
+                    }
+                  }))
+                }
+              ]
+            : [])
+        ]
+      });
+    } else {
+      const homeUrl = `${origin}/`;
+      document.title = DEFAULT_PAGE_TITLE;
+      canonical.href = homeUrl;
+      setMeta("meta[name='description']", DEFAULT_PAGE_DESCRIPTION);
+      setMeta("meta[property='og:title']", DEFAULT_PAGE_TITLE);
+      setMeta("meta[property='og:description']", DEFAULT_PAGE_DESCRIPTION);
+      setMeta("meta[property='og:url']", homeUrl);
+      setMeta("meta[name='twitter:title']", DEFAULT_PAGE_TITLE);
+      setMeta("meta[name='twitter:description']", DEFAULT_PAGE_DESCRIPTION);
+
+      const ldScript = document.getElementById('client-seo-jsonld');
+      if (ldScript) ldScript.remove();
+    }
+  }, [activeService, businessInfo.address, businessInfo.whatsapp]);
 
   // Google Analytics, GTM & Google Ads Injection
   useEffect(() => {
@@ -395,7 +467,7 @@ function App() {
                       return (
                         <a
                           key={item.id}
-                          href={getServiceRouteHash(slug)}
+                          href={getServiceRoutePath(slug)}
                           onClick={(e) => {
                             e.preventDefault();
                             handleSelectService(slug);

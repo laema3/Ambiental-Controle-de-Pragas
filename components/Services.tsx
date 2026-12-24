@@ -5,7 +5,7 @@ import { fetchServices, fetchCategories, isFirebaseConfigured } from '../service
 import { ServiceItem, CategoryRecord } from '../types';
 import {
   getServiceSlug,
-  getServiceRouteHash,
+  getServiceRoutePath,
   mergeServicesWithDefaults,
   renderFormattedText,
   slugifyService
@@ -89,7 +89,8 @@ export const Services: React.FC<ServicesProps> = ({
     if (onSelectService) {
       onSelectService(slug);
     } else {
-      window.location.hash = getServiceRouteHash(slug);
+      window.history.pushState({ serviceSlug: slug }, '', getServiceRoutePath(slug));
+      window.dispatchEvent(new PopStateEvent('popstate'));
     }
   };
 
@@ -150,7 +151,7 @@ export const Services: React.FC<ServicesProps> = ({
             {filteredServices.length > 0 ? (
               filteredServices.map((service) => {
                 const slug = getServiceSlug(service);
-                const routeHash = getServiceRouteHash(slug);
+                const routePath = getServiceRoutePath(slug);
                 return (
                   <article
                     key={service.id}
@@ -175,7 +176,7 @@ export const Services: React.FC<ServicesProps> = ({
 
                     <h4 className="font-display text-2xl font-bold text-yellow-500 mb-3 group-hover:text-yellow-300 tracking-tight leading-snug">
                       <a
-                        href={routeHash}
+                        href={routePath}
                         onClick={(e) => handleOpenSubpage(e, service)}
                         className="focus:outline-none hover:underline"
                       >
@@ -189,7 +190,7 @@ export const Services: React.FC<ServicesProps> = ({
 
                     <div className="flex items-center justify-between gap-3 pt-5 border-t border-slate-100 group-hover:border-white/20 transition-colors">
                       <a
-                        href={routeHash}
+                        href={routePath}
                         onClick={(e) => handleOpenSubpage(e, service)}
                         className="flex items-center gap-2.5 px-3 py-1.5 -ml-3 rounded-xl text-brand-green font-bold text-xs uppercase tracking-wider group-hover:text-white hover:!bg-red-600 hover:!text-white transition-all"
                       >

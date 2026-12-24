@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Menu,
   X,
@@ -12,7 +12,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { ServiceItem } from '../types';
-import { getServiceSlug, getServiceRouteHash } from '../utils/serviceCatalog';
+import { getServiceSlug, getServiceRoutePath, sortServicesAlphabetically } from '../utils/serviceCatalog';
 
 interface NavbarProps {
   businessInfo: {
@@ -44,6 +44,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [isServicesDropdownOpen, setIsServicesDropdownOpen] = useState(false);
   const [isMobileServicesOpen, setIsMobileServicesOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const sortedServices = useMemo(() => sortServicesAlphabetically(services), [services]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -112,7 +113,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     if (onSelectService) {
       onSelectService(slug);
     } else {
-      window.location.hash = getServiceRouteHash(slug);
+      window.history.pushState({ serviceSlug: slug }, '', getServiceRoutePath(slug));
+      window.dispatchEvent(new PopStateEvent('popstate'));
     }
   };
 
@@ -188,7 +190,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
                           <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
                             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                              Especialidades ({services.length})
+                              Especialidades ({sortedServices.length})
                             </span>
                             <button
                               type="button"
@@ -199,13 +201,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                             </button>
                           </div>
                           <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
-                            {services.map((srv) => {
+                            {sortedServices.map((srv) => {
                               const slug = getServiceSlug(srv);
                               const isCurrent = activeServiceSlug === slug;
                               return (
                                 <a
                                   key={srv.id}
-                                  href={getServiceRouteHash(slug)}
+                                  href={getServiceRoutePath(slug)}
                                   onClick={(e) => {
                                     e.preventDefault();
                                     handleSelectSubpage(slug);
@@ -290,7 +292,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   >
                     <span className="flex items-center gap-5">
                       <span className="text-brand-green bg-brand-green/10 p-3 rounded-2xl">{link.icon}</span>
-                      Serviços ({services.length})
+                      Serviços ({sortedServices.length})
                     </span>
                     <ChevronDown
                       size={18}
@@ -307,12 +309,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                       >
                         Ver Todos os Serviços
                       </button>
-                      {services.map((srv) => {
+                      {sortedServices.map((srv) => {
                         const slug = getServiceSlug(srv);
                         return (
                           <a
                             key={srv.id}
-                            href={getServiceRouteHash(slug)}
+                            href={getServiceRoutePath(slug)}
                             onClick={(e) => {
                               e.preventDefault();
                               handleSelectSubpage(slug);

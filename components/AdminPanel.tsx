@@ -35,7 +35,7 @@ import { User as FirebaseUser } from 'firebase/auth';
 import { ServiceItem, CategoryRecord } from '../types';
 import {
   getServiceSlug,
-  getServiceRouteHash,
+  getServiceRoutePath,
   getFullServiceShareUrl,
   mergeServicesWithDefaults,
   slugifyService,
@@ -424,7 +424,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       setIsServiceModalOpen(false);
       setEditingService(null);
       setServiceFeedback({
-        message: `Subpágina "${payload.title}" publicada automaticamente em #/servico/${normalizedSlug}`,
+        message: `Página "${payload.title}" publicada automaticamente em /servico/${normalizedSlug}`,
         slug: normalizedSlug
       });
     } catch (err) {
@@ -1095,7 +1095,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {services.map(service => {
                           const slug = getServiceSlug(service);
-                          const routeHash = getServiceRouteHash(slug);
+                          const routePath = getServiceRoutePath(slug);
                           const isCopied = copiedServiceId === service.id;
                           return (
                             <div key={service.id} className="bg-white p-7 rounded-[2rem] border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
@@ -1113,7 +1113,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
                                 <div className="flex items-center gap-1.5 text-[11px] font-mono text-brand-green bg-slate-50 border border-slate-100 rounded-lg px-2.5 py-1.5 mb-4 truncate">
                                   <Globe size={12} className="shrink-0" />
-                                  <span className="truncate">{routeHash}</span>
+                                  <span className="truncate">{routePath}</span>
                                 </div>
 
                                 <p className="text-xs text-slate-500 line-clamp-3 mb-6 font-medium leading-relaxed">
@@ -1125,7 +1125,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 <div className="flex items-center gap-1.5">
                                   <button
                                     type="button"
-                                    onClick={() => onOpenServicePage ? onOpenServicePage(slug) : (window.location.hash = routeHash)}
+                                    onClick={() => {
+                                      if (onOpenServicePage) {
+                                        onOpenServicePage(slug);
+                                      } else {
+                                        window.history.pushState({ serviceSlug: slug }, '', routePath);
+                                        window.dispatchEvent(new PopStateEvent('popstate'));
+                                      }
+                                    }}
                                     className="px-3 py-2 bg-brand-green/10 text-brand-green hover:bg-brand-green hover:text-white rounded-xl text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5"
                                     title="Visualizar Subpágina"
                                   >
@@ -1896,7 +1903,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </h3>
                 <p className="text-[11px] font-bold text-brand-green mt-1 flex items-center gap-1.5">
                   <Globe size={13} />
-                  Endereço automático: <span className="font-mono">#/servico/{slugifyService(editingService?.slug || editingService?.title || 'novo-servico')}</span>
+                  Endereço automático: <span className="font-mono">/servico/{slugifyService(editingService?.slug || editingService?.title || 'novo-servico')}</span>
                 </p>
               </div>
               <button 

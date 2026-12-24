@@ -18,20 +18,43 @@ export interface ServiceFaqItem {
   answer: string;
 }
 
+export interface ServiceEmergencyAlert {
+  title: string;
+  lead: string;
+  points: string[];
+}
+
+export interface ServiceInspectionCta {
+  title: string;
+  summary: string;
+  hours: string;
+  buttonLabel: string;
+}
+
 export interface ResolvedServicePage {
   id: string;
   title: string;
+  pageHeading?: string;
   slug: string;
   kicker: string;
   subtitle: string;
+  heroWhatsappPrimary?: boolean;
   description: string;
+  overviewHeading?: string;
   longDescription: string[];
   heroImage: string;
   iconName: string;
   iconCustomUrl?: string;
+  targetsHeading?: string;
   targets: string[];
+  methodologyHeading?: string;
+  methodologyNote?: string;
+  benefitsHeading?: string;
   benefits: string[];
   processSteps: ServiceProcessStep[];
+  emergencyAlert?: ServiceEmergencyAlert;
+  inspectionCta?: ServiceInspectionCta;
+  faqsHeading?: string;
   faqs: ServiceFaqItem[];
   contactPreset: string;
   warrantyLabel: string;
@@ -55,25 +78,29 @@ export const getServiceSlug = (service: { slug?: string; title?: string; name?: 
   return slugifyService(service.title || service.name || 'servico');
 };
 
-export const getServiceRouteHash = (slug: string): string => `#/servico/${slug}`;
+export const getServiceRoutePath = (slug: string): string => `/servico/${slug}`;
+
+/** @deprecated Alias kept for compatibility; returns clean indexable path `/servico/<slug>` */
+export const getServiceRouteHash = (slug: string): string => getServiceRoutePath(slug);
 
 export const getFullServiceShareUrl = (slug: string): string => {
-  if (typeof window === 'undefined') return getServiceRouteHash(slug);
-  return `${window.location.origin}${window.location.pathname}${getServiceRouteHash(slug)}`;
+  if (typeof window === 'undefined') return getServiceRoutePath(slug);
+  return `${window.location.origin}${getServiceRoutePath(slug)}`;
 };
 
 export const parseServiceSlugFromLocation = (): string | null => {
   if (typeof window === 'undefined') return null;
 
-  const hash = window.location.hash || '';
-  if (hash.startsWith('#/servico/')) {
-    const raw = hash.slice('#/servico/'.length).split('?')[0].split('#')[0];
+  const pathname = window.location.pathname || '';
+  if (pathname.startsWith('/servico/')) {
+    const raw = pathname.slice('/servico/'.length).split('?')[0].split('#')[0];
     return raw ? decodeURIComponent(raw).replace(/\/+$/, '') : null;
   }
 
-  const pathname = window.location.pathname || '';
-  if (pathname.startsWith('/servico/')) {
-    const raw = pathname.slice('/servico/'.length).split('?')[0];
+  // Legacy hash fallback so previously shared links keep working
+  const hash = window.location.hash || '';
+  if (hash.startsWith('#/servico/')) {
+    const raw = hash.slice('#/servico/'.length).split('?')[0].split('#')[0];
     return raw ? decodeURIComponent(raw).replace(/\/+$/, '') : null;
   }
 
@@ -101,13 +128,23 @@ export const stripMarkdownBold = (text: string): string => {
 
 interface CuratedProfile {
   matchKeywords: string[];
+  pageHeading?: string;
   kicker: string;
   subtitle: string;
+  heroWhatsappPrimary?: boolean;
+  overviewHeading?: string;
   longDescription: string[];
   heroImage: string;
+  targetsHeading?: string;
   targets: string[];
+  methodologyHeading?: string;
+  methodologyNote?: string;
+  benefitsHeading?: string;
   benefits: string[];
   processSteps: ServiceProcessStep[];
+  emergencyAlert?: ServiceEmergencyAlert;
+  inspectionCta?: ServiceInspectionCta;
+  faqsHeading?: string;
   faqs: ServiceFaqItem[];
   contactPreset: string;
   warrantyLabel: string;
@@ -563,6 +600,90 @@ const CURATED_PROFILES: Record<string, CuratedProfile> = {
     contactPreset: 'Dengue',
     warrantyLabel: 'Protocolo de Saúde Pública ANVISA',
     environments: ['Residências e Quintais', 'Condomínios e Clubes', 'Escolas e Creches', 'Chácaras e Áreas de Eventos']
+  },
+  escorpioes: {
+    matchKeywords: ['escorp'],
+    pageHeading: 'Controle de escorpiões em Uberaba',
+    kicker: 'Inspeção Técnica e Prevenção Especializada',
+    subtitle: 'Encontrou um escorpião em casa ou na empresa? Não tente pegá-lo com as mãos. Afaste crianças e animais e fale com a nossa equipe.',
+    heroWhatsappPrimary: true,
+    overviewHeading: 'Por que eles aparecem',
+    longDescription: [
+      'Escorpiões buscam abrigo, umidade e alimento, principalmente baratas. Entram por ralos, frestas e caixas de passagem e se escondem em entulho, madeira e tijolos empilhados. No verão, a atenção deve ser redobrada.'
+    ],
+    heroImage: dedetizacaoImg,
+    targetsHeading: 'Como prevenir',
+    targets: [
+      'Use ralos com fechamento e vede as soleiras das portas.',
+      'Elimine entulho, folhas e materiais acumulados.',
+      'Mantenha o lixo bem fechado.',
+      'Sacuda roupas, toalhas e sapatos antes de usar.',
+      'Afaste camas e berços da parede.'
+    ],
+    methodologyHeading: 'Como trabalhamos',
+    methodologyNote:
+      'Aplicar veneno por conta própria pode espalhar os escorpiões. Por isso, avaliamos o local antes de indicar qualquer produto.',
+    benefitsHeading: 'Por que escolher a Ambiental',
+    benefits: [
+      'Mais de 15 anos de experiência em Uberaba e região',
+      'Empresa licenciada pela Vigilância Sanitária',
+      'Avaliação técnica do imóvel antes da indicação de qualquer produto',
+      'Atendimento em Uberaba, Uberlândia, Araxá, Sacramento, Delta, Conquista e Igarapava'
+    ],
+    processSteps: [
+      {
+        number: '01',
+        title: 'Inspeção completa de abrigos e acessos',
+        description: 'Inspeção de ralos, caixas de gordura, quintal e possíveis esconderijos.'
+      },
+      {
+        number: '02',
+        title: 'Redução da fonte de alimento',
+        description: 'Controle de baratas, para reduzir o alimento disponível.'
+      },
+      {
+        number: '03',
+        title: 'Bloqueio físico de entradas',
+        description: 'Orientação de vedação de ralos, portas e frestas.'
+      },
+      {
+        number: '04',
+        title: 'Proteção contínua',
+        description: 'Plano de prevenção para o seu imóvel.'
+      }
+    ],
+    emergencyAlert: {
+      title: 'Fui picado. E agora?',
+      lead: 'Procure atendimento médico imediatamente, mesmo que a dor pareça leve. Crianças correm mais risco de piora rápida. Em emergência, ligue para o SAMU: 192.',
+      points: [
+        'Água e sabão podem ajudar, mas nunca adie o socorro para isso.',
+        'Gelo, torniquete, cortes e sucção estão proibidos.'
+      ]
+    },
+    inspectionCta: {
+      title: 'Peça sua inspeção',
+      summary: 'Ambiental Controle de Pragas: mais de 15 anos de experiência, licenciada pela Vigilância Sanitária.',
+      hours: 'Segunda a Sexta: 08h às 18h · Sábado: 08h às 12h',
+      buttonLabel: 'Pedir orçamento no WhatsApp'
+    },
+    faqsHeading: 'Perguntas frequentes',
+    faqs: [
+      {
+        question: 'Dedetização mata escorpião?',
+        answer: 'Sozinha, não é a solução. O principal é eliminar abrigo, acesso e alimento.'
+      },
+      {
+        question: 'Apareceu só um. Devo me preocupar?',
+        answer: 'Sim, vale inspecionar. Pode haver outros escondidos.'
+      },
+      {
+        question: 'Vocês atendem fora de Uberaba?',
+        answer: 'Sim: Uberlândia, Araxá, Sacramento, Delta, Conquista e Igarapava.'
+      }
+    ],
+    contactPreset: 'Escorpiões',
+    warrantyLabel: 'Licenciada pela Vigilância Sanitária',
+    environments: ['Residências', 'Condomínios', 'Empresas e Comércios', 'Escolas e Indústrias']
   }
 };
 
@@ -630,8 +751,22 @@ export const CORE_DEFAULT_SERVICES: ServiceItem[] = [
     description: 'Controle especializado do Aedes aegypti com nebulização avançada e larvicidas seguros. Tecnologia eficaz que elimina focos e protege sua família.',
     iconName: 'Bug',
     isDefaultFallback: true
+  },
+  {
+    id: 'default-escorpioes',
+    title: 'Escorpiões',
+    slug: 'escorpioes',
+    description: 'Inspeção de ralos, controle de baratas, orientação de vedação e plano de prevenção contra escorpiões para residências e empresas em Uberaba e região.',
+    iconName: 'Bug',
+    isDefaultFallback: true
   }
 ];
+
+export const sortServicesAlphabetically = (list: ServiceItem[]): ServiceItem[] => {
+  return [...list].sort((a, b) =>
+    (a.title || '').localeCompare(b.title || '', 'pt-BR', { sensitivity: 'base' })
+  );
+};
 
 export const mergeServicesWithDefaults = (firestoreServices: ServiceItem[]): ServiceItem[] => {
   const normalizedFirestore = (firestoreServices || []).map(service => ({
@@ -640,19 +775,30 @@ export const mergeServicesWithDefaults = (firestoreServices: ServiceItem[]): Ser
   }));
 
   if (normalizedFirestore.length === 0) {
-    return CORE_DEFAULT_SERVICES;
+    return sortServicesAlphabetically(CORE_DEFAULT_SERVICES);
   }
 
-  // Ensure "Dedetização" is immediately available alongside the existing 7 categories if not yet in Firestore
-  const hasDedetizacao = normalizedFirestore.some(
-    s => getServiceSlug(s).includes('dedetiz')
-  );
+  let merged: ServiceItem[] = [...normalizedFirestore];
 
+  // Ensure "Dedetização" is immediately available alongside existing categories if not yet in Firestore
+  const hasDedetizacao = merged.some(s => getServiceSlug(s).includes('dedetiz'));
   if (!hasDedetizacao) {
-    return [CORE_DEFAULT_SERVICES[0], ...normalizedFirestore];
+    const dedetizacaoDefault = CORE_DEFAULT_SERVICES.find(s => s.slug === 'dedetizacao');
+    if (dedetizacaoDefault) {
+      merged = [dedetizacaoDefault, ...merged];
+    }
   }
 
-  return normalizedFirestore;
+  // Ensure "Escorpiões" is immediately available alongside existing categories if not yet in Firestore
+  const hasEscorpioes = merged.some(s => getServiceSlug(s).includes('escorp'));
+  if (!hasEscorpioes) {
+    const escorpioesDefault = CORE_DEFAULT_SERVICES.find(s => s.slug === 'escorpioes');
+    if (escorpioesDefault) {
+      merged = [...merged, escorpioesDefault];
+    }
+  }
+
+  return sortServicesAlphabetically(merged);
 };
 
 const findCuratedProfile = (slug: string, title: string): CuratedProfile | null => {
@@ -697,6 +843,7 @@ export const buildServiceSubpageData = (service: ServiceItem): ResolvedServicePa
   return {
     id: service.id,
     title: service.title,
+    pageHeading: profile?.pageHeading,
     slug,
     kicker: profile?.kicker || 'Serviço Técnico Especializado',
     subtitle:
@@ -704,7 +851,9 @@ export const buildServiceSubpageData = (service: ServiceItem): ResolvedServicePa
       profile?.subtitle ||
       cleanSummary ||
       `Atendimento especializado em ${service.title} em Uberaba e região com produtos certificados pela ANVISA e garantia técnica.`,
+    heroWhatsappPrimary: profile?.heroWhatsappPrimary,
     description: service.description || profile?.subtitle || '',
+    overviewHeading: profile?.overviewHeading,
     longDescription:
       customLongParagraphs.length > 0
         ? customLongParagraphs
@@ -715,6 +864,7 @@ export const buildServiceSubpageData = (service: ServiceItem): ResolvedServicePa
     heroImage,
     iconName: service.iconName || 'Briefcase',
     iconCustomUrl: service.iconCustomUrl,
+    targetsHeading: profile?.targetsHeading,
     targets:
       customTargets.length > 0
         ? customTargets
@@ -724,6 +874,9 @@ export const buildServiceSubpageData = (service: ServiceItem): ResolvedServicePa
             'Aplicação com equipamentos de precisão e baixo impacto',
             'Soluções sob medida para residências e empresas'
           ],
+    methodologyHeading: profile?.methodologyHeading,
+    methodologyNote: profile?.methodologyNote,
+    benefitsHeading: profile?.benefitsHeading,
     benefits:
       customBenefits.length > 0
         ? customBenefits
@@ -750,6 +903,9 @@ export const buildServiceSubpageData = (service: ServiceItem): ResolvedServicePa
         description: 'Entrega do laudo técnico oficial e orientações preventivas para proteção contínua.'
       }
     ],
+    emergencyAlert: profile?.emergencyAlert,
+    inspectionCta: profile?.inspectionCta,
+    faqsHeading: profile?.faqsHeading,
     faqs: profile?.faqs || [
       {
         question: `Como funciona o agendamento para ${service.title}?`,
