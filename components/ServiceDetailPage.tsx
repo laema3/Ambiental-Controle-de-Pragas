@@ -16,6 +16,7 @@ import {
   buildServiceSubpageData,
   getServiceSlug,
   getServiceRoutePath,
+  getServiceThumbnail,
   renderFormattedText
 } from '../utils/serviceCatalog';
 import { ContactForm } from './ContactForm';
@@ -525,13 +526,23 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                     }}
                     className="group bg-white rounded-2xl p-6 border border-slate-200 hover:border-red-600 transition-colors flex flex-col justify-between gap-4"
                   >
-                    <div>
-                      <h3 className="font-display text-lg font-bold text-yellow-500 group-hover:text-red-600 transition-colors mb-2">
-                        {item.title}
-                      </h3>
-                      <p className="text-sm text-slate-600 line-clamp-2 leading-relaxed">
-                        {renderFormattedText(item.description)}
-                      </p>
+                    <div className="flex items-start gap-3.5">
+                      <div className="w-12 h-12 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
+                        <img
+                          src={getServiceThumbnail(item)}
+                          alt={item.title}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="font-display text-lg font-bold text-yellow-500 group-hover:text-red-600 transition-colors mb-1.5">
+                          {item.title}
+                        </h3>
+                        <p className="text-sm text-slate-600 line-clamp-2 leading-relaxed">
+                          {renderFormattedText(item.description)}
+                        </p>
+                      </div>
                     </div>
                     <span className="inline-flex items-center gap-2 text-xs font-bold text-brand-green group-hover:text-red-600 transition-colors">
                       Acessar página do serviço

@@ -6,6 +6,7 @@ import { ServiceItem, CategoryRecord } from '../types';
 import {
   getServiceSlug,
   getServiceRoutePath,
+  getServiceThumbnail,
   mergeServicesWithDefaults,
   renderFormattedText,
   slugifyService
@@ -162,12 +163,13 @@ export const Services: React.FC<ServicesProps> = ({
                     <div className="absolute -top-4 -right-4 w-24 h-24 bg-brand-green/5 rounded-full group-hover:bg-white/5 transition-colors"></div>
 
                     <div className="flex items-start justify-between mb-7">
-                      <div className="w-16 h-16 bg-brand-green/10 rounded-2xl flex items-center justify-center text-brand-green group-hover:bg-white/20 group-hover:text-white transition-all transform group-hover:scale-105 overflow-hidden">
-                        {service.iconCustomUrl ? (
-                          <img src={service.iconCustomUrl} className="w-full h-full object-cover" alt={service.title} referrerPolicy="no-referrer" />
-                        ) : (
-                          (service.iconName && IconMap[service.iconName]) || <Briefcase size={32} />
-                        )}
+                      <div className="w-16 h-16 bg-slate-100 rounded-2xl border border-slate-200/80 group-hover:border-white/40 flex items-center justify-center transition-all transform group-hover:scale-105 overflow-hidden shadow-sm">
+                        <img
+                          src={getServiceThumbnail(service)}
+                          className="w-full h-full object-cover"
+                          alt={service.title}
+                          referrerPolicy="no-referrer"
+                        />
                       </div>
                       <span className="text-slate-300 group-hover:text-white/80 transition-colors pt-1" aria-hidden="true">
                         <ArrowUpRight size={20} />

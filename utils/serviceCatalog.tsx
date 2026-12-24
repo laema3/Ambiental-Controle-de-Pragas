@@ -6,6 +6,12 @@ import caixaDaguaImg from '../src/assets/images/service_caixa_dagua_179659463966
 import sanitizacaoImg from '../src/assets/images/service_sanitizacao_1796594641384.jpg';
 import desentupimentoImg from '../src/assets/images/service_desentupimento_1796594642898.jpg';
 import dengueImg from '../src/assets/images/service_dengue_1796594642788.jpg';
+import pestDengueImg from '../src/assets/images/pest_dengue_1798115604289.jpg';
+import pestCupimImg from '../src/assets/images/pest_cupim_1798115605014.jpg';
+import pestEscorpiaoImg from '../src/assets/images/pest_escorpiao_1798115604859.jpg';
+import pestRatoImg from '../src/assets/images/pest_rato_1798115604966.jpg';
+import pestBarataImg from '../src/assets/images/pest_barata_1798115605346.jpg';
+import pestFormigaImg from '../src/assets/images/pest_formiga_1798115607770.jpg';
 
 export interface ServiceProcessStep {
   number: string;
@@ -43,6 +49,7 @@ export interface ResolvedServicePage {
   overviewHeading?: string;
   longDescription: string[];
   heroImage: string;
+  thumbnailImage: string;
   iconName: string;
   iconCustomUrl?: string;
   targetsHeading?: string;
@@ -135,6 +142,7 @@ interface CuratedProfile {
   overviewHeading?: string;
   longDescription: string[];
   heroImage: string;
+  thumbnailImage: string;
   targetsHeading?: string;
   targets: string[];
   methodologyHeading?: string;
@@ -161,6 +169,7 @@ const CURATED_PROFILES: Record<string, CuratedProfile> = {
       'Combinamos técnicas modernas como aplicação de gel inodoro, pulverização residual localizada e polvilhamento em conduítes e frestas, garantindo eliminação eficaz sem manchar superfícies e com rápido retorno ao ambiente.'
     ],
     heroImage: dedetizacaoImg,
+    thumbnailImage: pestBarataImg,
     targets: [
       'Baratas francesinhas e de esgoto',
       'Formigas doceiras e cortadeiras',
@@ -218,6 +227,7 @@ const CURATED_PROFILES: Record<string, CuratedProfile> = {
       'Nossa equipe identifica a espécie exata (cupim de madeira seca, cupim subterrâneo ou brocas) e aplica barreiras químicas no solo, injeção sob pressão em peças de madeira e bloqueio em eletrodutos, eliminando a colônia na origem.'
     ],
     heroImage: descupinizacaoImg,
+    thumbnailImage: pestCupimImg,
     targets: [
       'Cupim de madeira seca em móveis e armários',
       'Cupim subterrâneo (de solo) em alvenaria e conduítes',
@@ -274,6 +284,7 @@ const CURATED_PROFILES: Record<string, CuratedProfile> = {
       'Utilizamos formulações modernas microencapsuladas e iscas em gel que agem por efeito dominó diretamente nos abrigos, interrompendo o ciclo reprodutivo das pragas com odor reduzido e máxima eficiência.'
     ],
     heroImage: dedetizacaoImg,
+    thumbnailImage: pestFormigaImg,
     targets: [
       'Baratas (Blattella germanica e Periplaneta americana)',
       'Formigas urbanas em cozinhas e áreas de produção',
@@ -330,6 +341,7 @@ const CURATED_PROFILES: Record<string, CuratedProfile> = {
       'A Ambiental realiza a higienização completa sem uso de escovas de aço que arranham o reservatório, fazendo esgotamento controlado, escovação sanitária, desinfecção com hipoclorito na concentração técnica correta e verificação de vedação da tampa.'
     ],
     heroImage: caixaDaguaImg,
+    thumbnailImage: caixaDaguaImg,
     targets: [
       'Caixas d’água residenciais de polietileno, fibra ou concreto',
       'Cisternas e reservatórios subterrâneos',
@@ -386,6 +398,7 @@ const CURATED_PROFILES: Record<string, CuratedProfile> = {
       'É a solução ideal para ambientes com circulação de pessoas, clínicas, academias, escritórios, escolas e residências com pessoas alérgicas, idosos ou recém-nascidos.'
     ],
     heroImage: sanitizacaoImg,
+    thumbnailImage: sanitizacaoImg,
     targets: [
       'Vírus e bactérias em superfícies de alto contato',
       'Fungos, mofo e odores orgânicos persistentes',
@@ -442,6 +455,7 @@ const CURATED_PROFILES: Record<string, CuratedProfile> = {
       'Além de restabelecer o fluxo total da tubulação, realizamos inspeção preventiva para evitar reincidências e preservar a vida útil do encanamento.'
     ],
     heroImage: desentupimentoImg,
+    thumbnailImage: desentupimentoImg,
     targets: [
       'Pias de cozinha, tanques e ralos de banheiro',
       'Vasos sanitários e colunas prediais',
@@ -497,7 +511,8 @@ const CURATED_PROFILES: Record<string, CuratedProfile> = {
       'Roedores representam grave risco à saúde pública (como leptospirose e hantavirose) além de causarem prejuízos em fiações elétricas, estoques de alimentos e embalagens.',
       'A desratização da Ambiental utiliza estações porta-iscas travadas com chave — impedindo o acesso de crianças e pets — com raticidas anticoagulantes de dose única e amargante de segurança, posicionados estrategicamente nas rotas identificadas pela inspeção técnica.'
     ],
-    heroImage: dedetizacaoImg,
+    heroImage: pestRatoImg,
+    thumbnailImage: pestRatoImg,
     targets: [
       'Ratazanas (Rattus norvegicus) em redes de esgoto e áreas externas',
       'Ratos de telhado (Rattus rattus) em forros e árvores',
@@ -554,6 +569,7 @@ const CURATED_PROFILES: Record<string, CuratedProfile> = {
       'A Ambiental aplica nebulização técnica em áreas externas, jardins e perímetros de imóveis combinada com larvicidas seguros e inspeção detalhada de criadouros, protegendo residências, condomínios, escolas e áreas de lazer em Uberaba e região.'
     ],
     heroImage: dengueImg,
+    thumbnailImage: pestDengueImg,
     targets: [
       'Mosquito Aedes aegypti (transmissor de Dengue, Zika e Chikungunya)',
       'Pernilongos (Culex) em jardins, quintais e varandas',
@@ -611,7 +627,8 @@ const CURATED_PROFILES: Record<string, CuratedProfile> = {
     longDescription: [
       'Escorpiões buscam abrigo, umidade e alimento, principalmente baratas. Entram por ralos, frestas e caixas de passagem e se escondem em entulho, madeira e tijolos empilhados. No verão, a atenção deve ser redobrada.'
     ],
-    heroImage: dedetizacaoImg,
+    heroImage: pestEscorpiaoImg,
+    thumbnailImage: pestEscorpiaoImg,
     targetsHeading: 'Como prevenir',
     targets: [
       'Use ralos com fechamento e vede as soleiras das portas.',
@@ -811,6 +828,21 @@ const findCuratedProfile = (slug: string, title: string): CuratedProfile | null 
   return null;
 };
 
+export const getServiceThumbnail = (service: Pick<ServiceItem, 'slug' | 'title' | 'iconCustomUrl' | 'heroImageUrl'>): string => {
+  if (service.iconCustomUrl && service.iconCustomUrl.trim()) {
+    return service.iconCustomUrl.trim();
+  }
+  const slug = getServiceSlug(service);
+  const profile = findCuratedProfile(slug, service.title);
+  if (profile?.thumbnailImage) {
+    return profile.thumbnailImage;
+  }
+  if (service.heroImageUrl && service.heroImageUrl.trim()) {
+    return service.heroImageUrl.trim();
+  }
+  return pestBarataImg;
+};
+
 export const buildServiceSubpageData = (service: ServiceItem): ResolvedServicePage => {
   const slug = getServiceSlug(service);
   const profile = findCuratedProfile(slug, service.title);
@@ -840,6 +872,8 @@ export const buildServiceSubpageData = (service: ServiceItem): ResolvedServicePa
     profile?.heroImage ||
     dedetizacaoImg;
 
+  const thumbnailImage = getServiceThumbnail(service);
+
   return {
     id: service.id,
     title: service.title,
@@ -862,6 +896,7 @@ export const buildServiceSubpageData = (service: ServiceItem): ResolvedServicePa
             `Todos os procedimentos da Ambiental Controle de Pragas utilizam produtos regulamentados pela ANVISA, respeitando normas rigorosas de biossegurança para residências, condomínios, comércios e indústrias em Uberaba e região.`
           ],
     heroImage,
+    thumbnailImage,
     iconName: service.iconName || 'Briefcase',
     iconCustomUrl: service.iconCustomUrl,
     targetsHeading: profile?.targetsHeading,

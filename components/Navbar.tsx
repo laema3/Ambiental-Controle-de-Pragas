@@ -12,7 +12,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { ServiceItem } from '../types';
-import { getServiceSlug, getServiceRoutePath, sortServicesAlphabetically } from '../utils/serviceCatalog';
+import { getServiceSlug, getServiceRoutePath, sortServicesAlphabetically, getServiceThumbnail } from '../utils/serviceCatalog';
 
 interface NavbarProps {
   businessInfo: {
@@ -186,7 +186,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </button>
 
                     {isServicesDropdownOpen && (
-                      <div className="absolute left-0 top-full pt-2 w-80 z-50">
+                      <div className="absolute left-0 top-full pt-2 w-[22rem] z-50">
                         <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
                           <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
                             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -200,10 +200,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                               Ver Todos
                             </button>
                           </div>
-                          <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                          <div className="max-h-96 overflow-y-auto divide-y divide-slate-100">
                             {sortedServices.map((srv) => {
                               const slug = getServiceSlug(srv);
                               const isCurrent = activeServiceSlug === slug;
+                              const thumb = getServiceThumbnail(srv);
                               return (
                                 <a
                                   key={srv.id}
@@ -212,13 +213,23 @@ export const Navbar: React.FC<NavbarProps> = ({
                                     e.preventDefault();
                                     handleSelectSubpage(slug);
                                   }}
-                                  className={`flex items-center justify-between px-4 py-3 text-sm font-semibold transition-colors ${
+                                  className={`flex items-center justify-between gap-3 px-4 py-2.5 text-sm font-semibold transition-colors ${
                                     isCurrent
                                       ? 'bg-brand-green/10 text-brand-green hover:bg-red-50 hover:text-red-600'
                                       : 'text-slate-700 hover:bg-red-50 hover:text-red-600'
                                   }`}
                                 >
-                                  <span className="truncate pr-2">{srv.title}</span>
+                                  <span className="flex items-center gap-3 min-w-0">
+                                    <span className="w-9 h-9 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
+                                      <img
+                                        src={thumb}
+                                        alt={srv.title}
+                                        referrerPolicy="no-referrer"
+                                        className="w-full h-full object-cover"
+                                      />
+                                    </span>
+                                    <span className="truncate">{srv.title}</span>
+                                  </span>
                                   <ArrowRight size={14} className="shrink-0 opacity-60" />
                                 </a>
                               );
@@ -311,6 +322,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       </button>
                       {sortedServices.map((srv) => {
                         const slug = getServiceSlug(srv);
+                        const thumb = getServiceThumbnail(srv);
                         return (
                           <a
                             key={srv.id}
@@ -319,14 +331,24 @@ export const Navbar: React.FC<NavbarProps> = ({
                               e.preventDefault();
                               handleSelectSubpage(slug);
                             }}
-                            className={`flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                            className={`flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-sm font-semibold transition-colors ${
                               activeServiceSlug === slug
                                 ? 'bg-brand-green text-white hover:bg-red-600'
                                 : 'text-slate-200 hover:bg-red-600 hover:text-white'
                             }`}
                           >
-                            <span>{srv.title}</span>
-                            <ArrowRight size={14} />
+                            <span className="flex items-center gap-3 min-w-0">
+                              <span className="w-8 h-8 rounded-lg overflow-hidden border border-white/20 bg-white shrink-0">
+                                <img
+                                  src={thumb}
+                                  alt={srv.title}
+                                  referrerPolicy="no-referrer"
+                                  className="w-full h-full object-cover"
+                                />
+                              </span>
+                              <span className="truncate">{srv.title}</span>
+                            </span>
+                            <ArrowRight size={14} className="shrink-0" />
                           </a>
                         );
                       })}
