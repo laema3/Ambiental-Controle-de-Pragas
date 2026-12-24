@@ -1,11 +1,12 @@
 import React from 'react';
 import { ServiceItem } from '../types';
-import dedetizacaoImg from '../src/assets/images/service_dedetizacao_1796594639108.jpg';
-import descupinizacaoImg from '../src/assets/images/service_descupinizacao_1796594639803.jpg';
+import dedetizacaoImg from '../src/assets/images/hero_dedetizacao_1798121773760.jpg';
+import descupinizacaoImg from '../src/assets/images/hero_descupinizacao_1798121772189.jpg';
+import desinsetizacaoImg from '../src/assets/images/hero_desinsetizacao_1798121774754.jpg';
 import caixaDaguaImg from '../src/assets/images/service_caixa_dagua_1796594639668.jpg';
-import sanitizacaoImg from '../src/assets/images/service_sanitizacao_1796594641384.jpg';
-import desentupimentoImg from '../src/assets/images/service_desentupimento_1796594642898.jpg';
-import dengueImg from '../src/assets/images/service_dengue_1796594642788.jpg';
+import sanitizacaoImg from '../src/assets/images/hero_sanitizacao_1798121776422.jpg';
+import desentupimentoImg from '../src/assets/images/hero_desentupimento_1798121774780.jpg';
+import dengueImg from '../src/assets/images/hero_dengue_1798121775008.jpg';
 import pestDengueImg from '../src/assets/images/pest_dengue_1798115604289.jpg';
 import pestCupimImg from '../src/assets/images/pest_cupim_1798115605014.jpg';
 import pestEscorpiaoImg from '../src/assets/images/pest_escorpiao_1798115604859.jpg';
@@ -283,7 +284,7 @@ const CURATED_PROFILES: Record<string, CuratedProfile> = {
       'A desinsetização geral atua de forma preventiva e corretiva contra os principais insetos urbanos que comprometem a higiene, transmitem doenças e causam desconforto em residências e empresas.',
       'Utilizamos formulações modernas microencapsuladas e iscas em gel que agem por efeito dominó diretamente nos abrigos, interrompendo o ciclo reprodutivo das pragas com odor reduzido e máxima eficiência.'
     ],
-    heroImage: dedetizacaoImg,
+    heroImage: desinsetizacaoImg,
     thumbnailImage: pestFormigaImg,
     targets: [
       'Baratas (Blattella germanica e Periplaneta americana)',

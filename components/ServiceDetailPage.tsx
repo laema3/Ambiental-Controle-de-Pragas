@@ -206,13 +206,13 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                 )}
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-950/35 to-transparent p-6 sm:p-8">
                   <div className="flex items-center gap-4">
-                    {page.iconCustomUrl && (
-                      <div className="w-12 h-12 rounded-xl overflow-hidden bg-white p-1 shrink-0 shadow-sm">
+                    {(page.iconCustomUrl || (page.thumbnailImage && page.thumbnailImage !== page.heroImage)) && (
+                      <div className="w-14 h-14 rounded-xl overflow-hidden bg-white p-0.5 shrink-0 shadow-md border border-white/40">
                         <img
-                          src={page.iconCustomUrl}
+                          src={page.iconCustomUrl || page.thumbnailImage}
                           alt={page.title}
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover rounded-lg"
+                          className="w-full h-full object-cover rounded-[10px]"
                         />
                       </div>
                     )}
